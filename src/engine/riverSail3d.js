@@ -18,16 +18,19 @@ import { createRangerAvatar } from '../assets/rangerAvatar.js';
 const BASE_SAIL_SPEED = 0.052;
 const BOOST_SAIL_SPEED = 0.105;
 const DOCK_RANGE_U = 0.048;
+const DEFAULT_YAW_OFFSET = 0.44;
+const DEFAULT_PITCH = 0.22;
+const DEFAULT_DIST = 13.4;
 
 export function createRiverSailController(app, ctx, scene, camera) {
   let active = false;
   let currentHallId = 'timeriver';
   let velU = 0;
   let boostLocked = false;
-  let yawOffset = 0;
-  let camPitch = 0.25;
-  let desiredDist = 15.8;
-  let curDist = 15.8;
+  let yawOffset = DEFAULT_YAW_OFFSET;
+  let camPitch = DEFAULT_PITCH;
+  let desiredDist = DEFAULT_DIST;
+  let curDist = DEFAULT_DIST;
   let smoothCamPos = new THREE.Vector3(0, 6, 118);
   let smoothLookAt = new THREE.Vector3(0, 2.5, 96);
   let attachedBoat = null;
@@ -36,7 +39,7 @@ export function createRiverSailController(app, ctx, scene, camera) {
 
   // Dedicated lightweight ranger mounted on the prow of the Time River boat
   const prowAvatar = createRangerAvatar(ctx);
-  prowAvatar.root.scale.setScalar(1.02);
+  prowAvatar.root.scale.setScalar(1.08);
   prowAvatar.root.visible = false;
 
   const tmpFwd = new THREE.Vector3();
@@ -74,9 +77,9 @@ export function createRiverSailController(app, ctx, scene, camera) {
     if (prowAvatar.root.parent !== boat) {
       boat.add(prowAvatar.root);
     }
-    // Stand proudly on the foredeck behind the prow lantern, facing forward (+Z)
-    prowAvatar.root.position.set(0, 0.92, 3.15);
-    prowAvatar.root.rotation.set(0, 0, 0);
+    // Stand heroically on the open starboard-bow foredeck, clear of the mast/sail and boatman
+    prowAvatar.root.position.set(-0.34, 1.05, 4.02);
+    prowAvatar.root.rotation.set(0, 0.08, 0);
     if (prowAvatar.resetSpin) prowAvatar.resetSpin();
     syncOutfitFromThirdPerson();
     prowAvatar.root.visible = active;
@@ -97,7 +100,7 @@ export function createRiverSailController(app, ctx, scene, camera) {
     tr.getBoatForward(tmpFwd);
     tmpRight.set(tmpFwd.z, 0, -tmpFwd.x).normalize();
 
-    // Rotate trailing vector horizontally by user drag yawOffset
+    // Rotate trailing vector horizontally by user drag yawOffset (default 3/4 starboard-quarter view)
     const baseYaw = Math.atan2(tmpFwd.x, tmpFwd.z) + yawOffset;
     const dirX = Math.sin(baseYaw);
     const dirZ = Math.cos(baseYaw);
@@ -105,7 +108,7 @@ export function createRiverSailController(app, ctx, scene, camera) {
     curDist = immediate ? desiredDist : THREE.MathUtils.lerp(curDist, desiredDist, 1 - Math.exp(-dt * 10));
 
     const horiz = Math.cos(clampedPitch) * curDist;
-    const elev = Math.sin(clampedPitch) * curDist + 2.1;
+    const elev = Math.sin(clampedPitch) * curDist + 1.9;
 
     desiredCamPos.set(
       tr.boatPos.x - dirX * horiz,
@@ -113,9 +116,9 @@ export function createRiverSailController(app, ctx, scene, camera) {
       tr.boatPos.z - dirZ * horiz
     );
     desiredLook.set(
-      tr.boatPos.x + tmpFwd.x * 7.5,
-      tr.boatPos.y + 2.4,
-      tr.boatPos.z + tmpFwd.z * 7.5
+      tr.boatPos.x + tmpFwd.x * 5.6,
+      tr.boatPos.y + 2.1,
+      tr.boatPos.z + tmpFwd.z * 5.6
     );
 
     if (immediate) {
@@ -184,10 +187,10 @@ export function createRiverSailController(app, ctx, scene, camera) {
     document.body.classList.toggle('explore-river', active);
     if (active) {
       velU = 0;
-      yawOffset = 0;
-      camPitch = 0.25;
-      desiredDist = 15.8;
-      curDist = 15.8;
+      yawOffset = DEFAULT_YAW_OFFSET;
+      camPitch = DEFAULT_PITCH;
+      desiredDist = DEFAULT_DIST;
+      curDist = DEFAULT_DIST;
       attachProwRanger();
       const tr = app.getTimeRiverController && app.getTimeRiverController();
       if (tr) {
@@ -254,11 +257,11 @@ export function createRiverSailController(app, ctx, scene, camera) {
         tr.nudgeU(velU * dt);
       }
 
-      // Gentle steering yaw offset drift + auto-recenter when moving forward
+      // Gentle steering yaw offset drift + auto-recenter toward 3/4 heroic bow view when sailing
       if (Math.abs(steer) > 0.05) {
         yawOffset = THREE.MathUtils.clamp(yawOffset - steer * dt * 0.95, -1.35, 1.35);
       } else if (Math.abs(throttle) > 0.1) {
-        yawOffset *= Math.exp(-dt * 1.4);
+        yawOffset += (DEFAULT_YAW_OFFSET - yawOffset) * (1 - Math.exp(-dt * 1.4));
       }
 
       // Subtle wind-swept idle animation for prow ranger

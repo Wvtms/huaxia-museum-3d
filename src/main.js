@@ -553,8 +553,16 @@ const app = {
       riverSail.onHallLoaded(hall);
     }
     if (typeof worldPortals !== 'undefined' && worldPortals) {
-      const spY = (hall.id !== 'timeriver' && thirdPerson && thirdPerson.getPose) ? thirdPerson.getPose().feetY : 0;
-      worldPortals.onHallLoaded(hall, (thirdPerson && thirdPerson.getCollision) ? thirdPerson.getCollision() : null, spY);
+      const bakedCol = (thirdPerson && thirdPerson.getCollision) ? thirdPerson.getCollision() : null;
+      if (hall.id === 'timeriver') {
+        worldPortals.onHallLoaded(hall, null, 0);
+      } else if (bakedCol) {
+        const spY = (thirdPerson && thirdPerson.getPose) ? thirdPerson.getPose().feetY : 0;
+        worldPortals.onHallLoaded(hall, bakedCol, spY);
+      } else if (worldPortals.clear) {
+        worldPortals.clear();
+        worldPortals.syncVisibility();
+      }
     }
     if (typeof modeManager !== 'undefined' && modeManager) {
       modeManager.syncBodyClasses();
@@ -848,7 +856,7 @@ window.addEventListener('keydown', (e) => {
     }
     return;
   }
-  if (k === 'g') { nightWalk.setActive(); return; }
+  if (k === 'g') { nightWalk.setActive(undefined, { userExit: true }); return; }
   if (k === 'm') { dougongLab.open(); return; }
   if (k === 'k') { printingPress.open(); return; }
   if (k === 'x') { explode.openPanel(); return; }

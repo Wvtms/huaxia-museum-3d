@@ -167,11 +167,26 @@ export function createHUDController(app) {
 
   // V33.0 Streamlined Museum Toolbar Dropdowns
   const dropAnchors = Array.from(document.querySelectorAll('.hud-drop-anchor'));
+  function clampDropdown(menu) {
+    if (!menu) return;
+    menu.style.transform = '';
+    const r = menu.getBoundingClientRect();
+    const pad = 10;
+    let shiftX = 0;
+    if (r.right > window.innerWidth - pad) shiftX -= (r.right - (window.innerWidth - pad));
+    if (r.left + shiftX < pad) shiftX += (pad - (r.left + shiftX));
+    if (Math.abs(shiftX) > 0.5) {
+      menu.style.transform = `translateX(${Math.round(shiftX)}px)`;
+    }
+  }
   function closeDropdowns() {
     dropAnchors.forEach((a) => {
       const m = a.querySelector('.hud-dropdown');
       const b = a.querySelector('.hud-drop-btn');
-      if (m) m.classList.add('hidden');
+      if (m) {
+        m.classList.add('hidden');
+        m.style.transform = '';
+      }
       if (b) b.setAttribute('aria-expanded', 'false');
     });
   }
@@ -186,6 +201,7 @@ export function createHUDController(app) {
       if (willOpen) {
         menu.classList.remove('hidden');
         btn.setAttribute('aria-expanded', 'true');
+        clampDropdown(menu);
       }
     });
     menu.addEventListener('click', (e) => {
@@ -225,11 +241,14 @@ export function createHUDController(app) {
     });
     const styleLbl = document.getElementById('ex-style-label');
     if (styleLbl) styleLbl.textContent = app.getStyleMode && app.getStyleMode() === 'gongbi' ? '工笔三渲二' : '纯3D雕塑';
+    const h = app.getCurrentHall && app.getCurrentHall();
+    const inHall = !!(h && h.id !== 'timeriver');
     const retRiver = document.getElementById('btn-ex-river');
-    if (retRiver) {
-      const h = app.getCurrentHall && app.getCurrentHall();
-      retRiver.style.display = (h && h.id !== 'timeriver') ? 'inline-flex' : 'none';
-    }
+    if (retRiver) retRiver.style.display = inHall ? 'inline-flex' : 'none';
+    const exTrial = document.getElementById('btn-ex-trial');
+    if (exTrial) exTrial.style.display = inHall ? '' : 'none';
+    const exNight = document.getElementById('btn-ex-nightwalk');
+    if (exNight) exNight.style.display = inHall ? '' : 'none';
   }
 
   if (exploreDrawer) {
@@ -254,7 +273,10 @@ export function createHUDController(app) {
     bindEx('btn-ex-bianzhong', () => app.bianzhong && app.bianzhong.open(true));
     bindEx('btn-ex-blessing', () => app.blessing && app.blessing.open(true));
     bindEx('btn-ex-postcard', () => app.postcard && app.postcard.open(true));
-    bindEx('btn-ex-nightwalk', () => app.nightWalk && app.nightWalk.setActive(true));
+    bindEx('btn-ex-nightwalk', () => {
+      const h = app.getCurrentHall && app.getCurrentHall();
+      if (h && h.id !== 'timeriver' && app.nightWalk) app.nightWalk.setActive(true);
+    });
     bindEx('btn-ex-trial', () => {
       const h = app.getCurrentHall && app.getCurrentHall();
       if (h && h.id !== 'timeriver' && app.qinggongTrial) app.qinggongTrial.toggleTrial();

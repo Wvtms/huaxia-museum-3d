@@ -145,6 +145,9 @@ export function createModeManager(app) {
     if (app.thirdPerson && app.thirdPerson.isActive && app.thirdPerson.isActive()) {
       app.thirdPerson.setActive(false);
     }
+    if (app.nightWalk && app.nightWalk.isActive && app.nightWalk.isActive()) {
+      app.nightWalk.setActive(false);
+    }
     if (targetHallId && app.enterHallById) {
       app.enterHallById(targetHallId);
     }

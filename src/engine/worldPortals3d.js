@@ -263,6 +263,8 @@ export function createWorldPortalsController(app, ctx, scene) {
   scene.add(group);
 
   let currentHallId = 'timeriver';
+  let builtHallId = null;
+  let builtWithCollision = false;
   let activeMirrorMat = null;
   let activePortalRef = null;
   let activeStations = [];
@@ -291,6 +293,8 @@ export function createWorldPortalsController(app, ctx, scene) {
     activeMirrorMat = null;
     activePortalRef = null;
     activeStations = [];
+    builtHallId = null;
+    builtWithCollision = false;
   }
 
   function resolveGroundY(collision, x, z, fallbackY) {
@@ -303,8 +307,17 @@ export function createWorldPortalsController(app, ctx, scene) {
   }
 
   function onHallLoaded(hall, collision, defaultY = 0) {
+    const nextId = hall ? hall.id : 'timeriver';
+    const hasCol = !!(collision && collision.isReady && collision.isReady());
+    if (nextId === builtHallId && hasCol === builtWithCollision && (nextId === 'timeriver' || activePortalRef)) {
+      currentHallId = nextId;
+      syncVisibility();
+      return;
+    }
     clearCurrent();
-    currentHallId = hall ? hall.id : 'timeriver';
+    currentHallId = nextId;
+    builtHallId = nextId;
+    builtWithCollision = hasCol;
     if (currentHallId === 'timeriver') {
       group.visible = false;
       return;
@@ -488,6 +501,7 @@ export function createWorldPortalsController(app, ctx, scene) {
 
   return {
     group,
+    clear: clearCurrent,
     onHallLoaded,
     update,
     syncVisibility,

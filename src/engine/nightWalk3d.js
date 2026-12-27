@@ -222,10 +222,15 @@ export function createNightWalkController(app, ctx, scene, camera) {
 
   function setActive(on, opts = {}) {
     const willBeActive = typeof on === 'boolean' ? on : !active;
+    const isExplore = !!(app.getAppMode && app.getAppMode() === 'explore');
     if (willBeActive && currentHallId === 'timeriver') {
+      if (isExplore) return;
       const tr = app.getTimeRiverController && app.getTimeRiverController();
       const targetHall = (tr && tr.getActiveStop && tr.getActiveStop().hallId) || 'qingming';
       app.enterHallById(targetHall);
+    }
+    if (willBeActive && app.riverSail && app.riverSail.isActive && app.riverSail.isActive()) {
+      app.riverSail.setActive(false);
     }
     let tpHandoff = null;
     if (willBeActive && app.thirdPerson && app.thirdPerson.isActive && app.thirdPerson.isActive()) {
@@ -259,11 +264,15 @@ export function createNightWalkController(app, ctx, scene, camera) {
       moveTarget = null;
       stepRing.visible = false;
       closeSageModal();
+      if (opts.userExit && isExplore && currentHallId !== 'timeriver' && app.thirdPerson && app.thirdPerson.setActive) {
+        app.thirdPerson.setActive(true);
+      }
     }
+    if (app.mobileControls && app.mobileControls.syncUI) app.mobileControls.syncUI();
   }
 
-  if (toggleBtn) toggleBtn.addEventListener('click', () => setActive());
-  if (walkExitBtn) walkExitBtn.addEventListener('click', () => setActive(false));
+  if (toggleBtn) toggleBtn.addEventListener('click', () => setActive(undefined, { userExit: true }));
+  if (walkExitBtn) walkExitBtn.addEventListener('click', () => setActive(false, { userExit: true }));
   if (walkSageBtn) walkSageBtn.addEventListener('click', approachSage);
   if (closeSageBtn) closeSageBtn.addEventListener('click', closeSageModal);
 

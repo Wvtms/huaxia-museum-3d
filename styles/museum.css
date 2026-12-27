@@ -2405,9 +2405,15 @@ body.mode-explore.explore-river .touch-actions {
   gap: 10px;
 }
 
+body.mode-explore .nightwalk-hud {
+  top: max(14px, env(safe-area-inset-top));
+  left: max(14px, env(safe-area-inset-left));
+  bottom: auto;
+}
+
 @media (max-width: 1024px) {
-  /* Allow dropdowns to escape toolbar overflow on tablet/desktop */
-  .toolbar { overflow: visible; }
+  /* Allow dropdowns to escape toolbar overflow on tablet/mobile; wrap 6 compact items cleanly */
+  .toolbar { overflow: visible; flex-wrap: wrap; row-gap: 6px; }
   body.mode-explore .hud-top { display: none !important; }
   body.mode-explore.explore-river .explore-river-bar {
     bottom: calc(18px + env(safe-area-inset-bottom));
@@ -2434,9 +2440,14 @@ body.mode-explore.explore-river .touch-actions {
     bottom: auto;
     width: calc(100vw - 28px);
   }
+  body.mode-explore.explore-hall #tp-interact-prompt,
+  body.mode-explore.explore-river #tp-interact-prompt {
+    bottom: calc(146px + env(safe-area-inset-bottom));
+    max-width: calc(100vw - 28px);
+  }
   body.mode-explore .tp-radar-wrap,
   body.mode-explore #tp-minimap { width: 64px; height: 64px; }
   body.mode-explore .tp-north { left: 32px; }
-  .hud-dropdown { right: auto; left: 0; }
+  .hud-dropdown { max-width: calc(100vw - 24px); }
 }
 

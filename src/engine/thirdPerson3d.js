@@ -1286,7 +1286,7 @@ export function createThirdPersonController(app, ctx, scene, camera) {
     setPose,
     getPose: () => ({ x: pos.x, feetY: pos.y, z: pos.z, yaw: camYaw }),
     getVectorPos: () => pos,
-    getCollision: () => collision,
+    getCollision: () => (bakedHallId === currentHallId && collision.isReady() ? collision : null),
     ensureCollisionBaked,
     getNearestInteractable: () => nearestTarget,
     spawnFxRing,
