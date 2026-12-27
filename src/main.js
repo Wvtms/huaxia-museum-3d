@@ -31,9 +31,12 @@ import { createThirdPersonController } from './engine/thirdPerson3d.js';
 import { createMobileControls } from './ui/mobileControls.js';
 import { createQinggongTrialController } from './engine/qinggongTrial3d.js';
 import { createPrintingPressUI } from './ui/printingPressUI.js';
+import { createWorldPortalsController } from './engine/worldPortals3d.js';
+import { createRiverSailController } from './engine/riverSail3d.js';
+import { createModeManager } from './engine/modeManager.js';
 
 // ============================================================
-// RENDERER, SCENE, COMPOSER & V32.0 DUAL-STYLE PBR PIPELINE
+// RENDERER, SCENE, COMPOSER & V33.0 DUAL-STYLE PBR PIPELINE
 // (Route B: Gongbi 3D-to-2D Ink | Route A: Pure 3D Museum Sculpture PBR)
 // ============================================================
 const container = document.getElementById('canvas-container');
@@ -86,6 +89,14 @@ gtaoPass.render = function (...args) {
   hideObj(rainSystem.mesh);
   if (typeof celebration !== 'undefined' && celebration) hideObj(celebration.group);
   if (typeof qinggongTrial !== 'undefined' && qinggongTrial) hideObj(qinggongTrial.group);
+  if (typeof worldPortals !== 'undefined' && worldPortals && worldPortals.group && worldPortals.group.visible) {
+    worldPortals.group.traverse((o) => {
+      if (o.visible && (o.isSprite || (o.isMesh && o.material && o.material.transparent && o.material.depthWrite === false))) {
+        o.visible = false;
+        hidden.push(o);
+      }
+    });
+  }
   if (typeof nightWalk !== 'undefined' && nightWalk && nightWalk.handGroup) hideObj(nightWalk.handGroup);
   if (typeof thirdPerson !== 'undefined' && thirdPerson && thirdPerson.group && thirdPerson.group.visible) {
     thirdPerson.group.traverse((o) => {
@@ -204,13 +215,13 @@ const skyReadyPromise = Promise.all(
 const pbrReadyPromise = loadRealPBRTextures(MAT, gpuCaps.maxAnisotropy, (done, total) => {
   pbrLoadedCount = done;
   if (typeof cover !== 'undefined' && cover && !assetsAllReady) {
-    cover.markReady(`典藏贴图 ${done}/${total} · V32.0`);
+    cover.markReady(`典藏贴图 ${done}/${total} · V33.0`);
   }
 });
 const assetsReadyPromise = Promise.all([skyReadyPromise, pbrReadyPromise]).then(() => {
   assetsAllReady = true;
   if (typeof cover !== 'undefined' && cover) {
-    cover.markReady('实时三维引擎就绪 · 踏云试炼与毕昇活字 · V32.0');
+    cover.markReady('实时三维引擎就绪 · 双境归一 · V33.0');
   }
   return { skyLoadedCount, pbrLoadedCount };
 });
@@ -294,6 +305,7 @@ function flyToCam(camCfg, immediate) {
 }
 
 function updateCamera() {
+  if (typeof riverSail !== 'undefined' && riverSail && riverSail.applyCameraOverride()) return;
   if (typeof thirdPerson !== 'undefined' && thirdPerson && thirdPerson.applyCameraOverride()) return;
   if (typeof nightWalk !== 'undefined' && nightWalk && nightWalk.applyCameraOverride()) return;
   const sinPhi = Math.sin(orbit.phi);
@@ -486,6 +498,7 @@ const app = {
     if (except !== 'postcard' && typeof postcard !== 'undefined' && postcard) postcard.close();
     if (except !== 'dougong' && typeof dougongLab !== 'undefined' && dougongLab) dougongLab.close();
     if (except !== 'printing' && typeof printingPress !== 'undefined' && printingPress) printingPress.close();
+    if (except !== 'exploreMenu' && typeof modeManager !== 'undefined' && modeManager) modeManager.closeExploreMenu();
     if (except !== 'nightwalk' && typeof nightWalk !== 'undefined' && nightWalk && nightWalk.closeSageModal) nightWalk.closeSageModal();
   },
   enterHallById(hallId) {
@@ -535,6 +548,16 @@ const app = {
     }
     if (typeof qinggongTrial !== 'undefined' && qinggongTrial) {
       qinggongTrial.onHallLoaded(hall);
+    }
+    if (typeof riverSail !== 'undefined' && riverSail) {
+      riverSail.onHallLoaded(hall);
+    }
+    if (typeof worldPortals !== 'undefined' && worldPortals) {
+      const spY = (hall.id !== 'timeriver' && thirdPerson && thirdPerson.getPose) ? thirdPerson.getPose().feetY : 0;
+      worldPortals.onHallLoaded(hall, (thirdPerson && thirdPerson.getCollision) ? thirdPerson.getCollision() : null, spY);
+    }
+    if (typeof modeManager !== 'undefined' && modeManager) {
+      modeManager.syncBodyClasses();
     }
     scene.add(activeWorldGroup);
     activeWorldGroup.traverse((o) => {
@@ -619,10 +642,25 @@ app.qinggongTrial = qinggongTrial;
 const mobileControls = createMobileControls(app);
 app.mobileControls = mobileControls;
 
+const modeManager = createModeManager(app);
+app.modeManager = modeManager;
+app.getAppMode = () => modeManager.getMode();
+app.enterExploreMode = (hid) => modeManager.enterExploreMode(hid);
+app.enterMuseumMode = (hid) => modeManager.enterMuseumMode(hid);
+app.enterHallFromRiver = (hid) => modeManager.enterHallFromRiver(hid);
+app.returnToExploreRiver = (hid) => modeManager.returnToExploreRiver(hid);
+app.toggleExploreMenu = (f) => modeManager.toggleExploreMenu(f);
+
+const worldPortals = createWorldPortalsController(app, ctx, scene);
+app.worldPortals = worldPortals;
+const riverSail = createRiverSailController(app, ctx, scene, camera);
+app.riverSail = riverSail;
+
 ctx.onTimeRiverStopChange = (stop, u, idx) => gameplay.onTimeRiverStopChange(stop, u, idx);
 const cover = createCoverController(app);
 app.showCover = () => cover.show();
-app.enterMuseum = () => cover.hide();
+app.enterMuseum = () => cover.hide('museum');
+app.enterExplore = () => cover.hide('explore');
 app.toggleCoverPopover = (which) => cover.togglePopover && cover.togglePopover(which);
 
 // Multi-Touch Pointer Orbit + Pinch-to-Zoom + 3D Raycast Tap + Wheel + WASD
@@ -692,7 +730,16 @@ function handlePointerEnd(e) {
       const pHits = raycaster.intersectObjects(ctx.timeRiverController.portalHits, false);
       if (pHits.length > 0 && pHits[0].object.userData.isPortalHit) {
         const ud = pHits[0].object.userData;
-        if (Math.abs(ctx.timeRiverController.getU() - ud.stopU) < 0.06) {
+        const nearDist = Math.abs(ctx.timeRiverController.getU() - ud.stopU);
+        if (modeManager && modeManager.isExplore()) {
+          if (nearDist < 0.08) {
+            app.enterHallFromRiver(ud.hallId);
+          } else {
+            ctx.timeRiverController.setAutoSail(false);
+            ctx.timeRiverController.setU(ud.stopU, false);
+            if (audio && audio.playChime) audio.playChime('dock');
+          }
+        } else if (nearDist < 0.06) {
           app.enterHallById(ud.hallId);
         } else {
           ctx.timeRiverController.setAutoSail(false);
@@ -715,7 +762,9 @@ window.addEventListener('pointermove', (e) => {
     if (lastPinchDist !== null && curPinch !== null) {
       const delta = lastPinchDist - curPinch;
       if (Math.abs(delta) > 0.5) {
-        if (thirdPerson && thirdPerson.isActive()) {
+        if (riverSail && riverSail.isActive()) {
+          riverSail.handleWheel(delta * 4.5);
+        } else if (thirdPerson && thirdPerson.isActive()) {
           thirdPerson.handleWheel(delta * 4.5);
         } else if (ctx.timeRiverController && boatFollowActive && !(cover && cover.isVisible())) {
           ctx.timeRiverController.nudgeU(delta * 0.0005);
@@ -731,6 +780,7 @@ window.addEventListener('pointermove', (e) => {
   if (!dragging) return;
   const dx = e.clientX - lastX, dy = e.clientY - lastY;
   lastX = e.clientX; lastY = e.clientY;
+  if (riverSail && riverSail.handleLookDrag(dx, dy)) return;
   if (thirdPerson && thirdPerson.handleLookDrag(dx, dy)) return;
   if (nightWalk && nightWalk.handleLookDrag(dx, dy)) return;
   orbit.desiredTheta -= dx * 0.0052;
@@ -738,6 +788,7 @@ window.addEventListener('pointermove', (e) => {
 });
 container.addEventListener('wheel', (e) => {
   e.preventDefault();
+  if (riverSail && riverSail.handleWheel(e.deltaY)) return;
   if (thirdPerson && thirdPerson.handleWheel(e.deltaY)) return;
   if (nightWalk && nightWalk.isActive()) return;
   if (ctx.timeRiverController && boatFollowActive && !(cover && cover.isVisible()) && !e.shiftKey) {
@@ -753,8 +804,17 @@ window.addEventListener('keydown', (e) => {
   if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
   const k = e.key.toLowerCase();
   keysDown['shift'] = !!e.shiftKey;
+  if (k === 'escape') {
+    if (modeManager) modeManager.closeExploreMenu();
+    if (hud && hud.closeDropdowns) hud.closeDropdowns();
+  }
   if (bianzhong && bianzhong.handleKey(k)) return;
   const modalOpen = !!document.querySelector('.museum-modal:not(.hidden)');
+  if (riverSail && riverSail.isActive() && !modalOpen && !(cover && cover.isVisible())) {
+    if (k === 'e' && !e.repeat) {
+      if (riverSail.dockNearest()) return;
+    }
+  }
   if (thirdPerson && thirdPerson.isActive() && !modalOpen && !(cover && cover.isVisible())) {
     if (e.code === 'Space' && !e.repeat) {
       e.preventDefault();
@@ -779,7 +839,15 @@ window.addEventListener('keydown', (e) => {
   if (k === 'h') { document.body.classList.toggle('cinema-mode'); return; }
   if (k === 'c') { triggerDollyZoom(false); return; }
   if (k === 'v') { app.toggleStyleMode(); return; }
-  if (k === 't') { thirdPerson.setActive(); return; }
+  if (k === 't') {
+    const h = HALL_CATALOG[currentHallIndex];
+    if (modeManager && modeManager.isExplore()) {
+      modeManager.enterMuseumMode();
+    } else {
+      modeManager.enterExploreMode((h && h.id !== 'timeriver') ? h.id : 'timeriver');
+    }
+    return;
+  }
   if (k === 'g') { nightWalk.setActive(); return; }
   if (k === 'm') { dougongLab.open(); return; }
   if (k === 'k') { printingPress.open(); return; }
@@ -807,10 +875,10 @@ window.addEventListener('resize', () => {
   smaaPass.setSize(pw, ph);
 });
 
-// Boot First Hall: V32.0 Playable 3D River of Time 2.0 Prologue in warm luminous Dusk
+// Boot First Hall: V33.0 Playable 3D River of Time 2.0 Prologue in warm luminous Dusk
 app.loadHall(0);
 applyAtmosphere('dusk');
-if (assetsAllReady) cover.markReady('实时三维引擎就绪 · 踏云试炼与毕昇活字 · V32.0');
+if (assetsAllReady) cover.markReady('实时三维引擎就绪 · 双境归一 · V33.0');
 
 const clock = new THREE.Clock();
 
@@ -837,11 +905,13 @@ function animate() {
   ctx.activeMistSprites.forEach((m) => { m.sprite.position.x = m.baseX + Math.sin(elapsed * 0.14 * m.speed) * 4.5; });
   explode.update(dt);
   celebration.step(dt);
+  riverSail.update(dt, keysDown);
+  worldPortals.update(dt);
   thirdPerson.update(dt, keysDown);
   qinggongTrial.update(dt, thirdPerson.isActive() ? thirdPerson.getVectorPos() : null);
   nightWalk.update(dt, keysDown);
 
-  if (thirdPerson.isActive() || nightWalk.isActive()) {
+  if (thirdPerson.isActive() || nightWalk.isActive() || riverSail.isActive()) {
     projectOverlays();
     if (currentStyleMode === 'gongbi') {
       for (let i = 0; i < ctx.activeHD2DCards.length; i++) {

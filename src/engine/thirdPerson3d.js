@@ -213,6 +213,7 @@ export function createThirdPersonController(app, ctx, scene, camera) {
     exploreState.outfitId = o.id;
     saveExploreState(exploreState);
     syncOutfitBtn();
+    if (app.riverSail && app.riverSail.syncOutfit) app.riverSail.syncOutfit(o.id);
     if (active) {
       spawnFxRing(pos.x, pos.y + 0.16, pos.z, 0xffe08a, 0.52, 2.5, 0.62, 0.92);
       showStatus(`已换装 · ${o.name}（${o.era}）`, 2.0);
@@ -227,6 +228,7 @@ export function createThirdPersonController(app, ctx, scene, camera) {
     exploreState.outfitId = o.id;
     saveExploreState(exploreState);
     syncOutfitBtn();
+    if (app.riverSail && app.riverSail.syncOutfit) app.riverSail.syncOutfit(o.id);
     if (active) {
       spawnFxRing(pos.x, pos.y + 0.16, pos.z, 0xffe08a, 0.52, 2.5, 0.62, 0.92);
       showStatus(`已换装 · ${o.name}（${o.era}）`, 2.0);
@@ -272,6 +274,9 @@ export function createThirdPersonController(app, ctx, scene, camera) {
     const waterMats = collectWaterMaterials(wg);
     collision.build(wg, zone.bounds, zone.spawn[1], waterMats);
     bakedHallId = currentHallId;
+    if (app.worldPortals && app.worldPortals.onHallLoaded && currentHall) {
+      app.worldPortals.onHallLoaded(currentHall, collision, zone.spawn[1]);
+    }
   }
 
   function snapToSpawn(hallId) {
@@ -462,6 +467,10 @@ export function createThirdPersonController(app, ctx, scene, camera) {
       }
     }
 
+    if (app.worldPortals && app.worldPortals.getInteractables) {
+      candidates.push(...app.worldPortals.getInteractables(pos));
+    }
+
     candidates.sort((a, b) => a.score - b.score);
     nearestTarget = candidates[0] || null;
 
@@ -481,7 +490,12 @@ export function createThirdPersonController(app, ctx, scene, camera) {
       focusRing.position.set(nearestTarget.x, ringY + 0.08, nearestTarget.z);
       const pulse = 1.0 + Math.sin(fxTime * 4.2) * 0.08;
       focusRing.scale.setScalar(pulse);
-      focusRingMat.color.setHex(nearestTarget.type === 'relic' ? 0x6ce8ba : 0xffe082);
+      const focusHex = nearestTarget.type === 'portal_river'
+        ? 0x62f2e0
+        : (nearestTarget.type === 'station_craft'
+          ? 0x76e0b8
+          : (nearestTarget.type === 'relic' ? 0x6ce8ba : 0xffe082));
+      focusRingMat.color.setHex(focusHex);
     } else {
       if (promptBtn) promptBtn.classList.add('hidden');
       focusRing.visible = !!nearestTarget && !modalOpen;
@@ -654,6 +668,24 @@ export function createThirdPersonController(app, ctx, scene, camera) {
       }
     }
 
+    // V33.0 Time-River return portal & diegetic trial/craft beacon markers
+    const wm = (app.worldPortals && app.worldPortals.getMinimapMarkers) ? app.worldPortals.getMinimapMarkers() : [];
+    for (let i = 0; i < wm.length; i++) {
+      const [mx, my] = toMap(wm[i].x, wm[i].z);
+      if (wm[i].kind === 'portal') {
+        mmCtx.fillStyle = '#56f0dc';
+        mmCtx.strokeStyle = '#ffe59c';
+        mmCtx.lineWidth = 1.4;
+        mmCtx.fillRect(mx - 4.2, my - 4.2, 8.4, 8.4);
+        mmCtx.strokeRect(mx - 4.2, my - 4.2, 8.4, 8.4);
+      } else {
+        mmCtx.fillStyle = wm[i].kind === 'trial' ? '#ffe27a' : '#76e0b8';
+        mmCtx.beginPath();
+        mmCtx.arc(mx, my, 3.2, 0, Math.PI * 2);
+        mmCtx.fill();
+      }
+    }
+
     // Center player chevron (oriented along ranger facing relative to camera)
     const avFwdX = Math.sin(facingYaw);
     const avFwdZ = Math.cos(facingYaw);
@@ -748,6 +780,10 @@ export function createThirdPersonController(app, ctx, scene, camera) {
     scanInteractables();
     if (!nearestTarget) return false;
     const t = nearestTarget;
+    if (t.type === 'portal_river' || t.type === 'station_trial' || t.type === 'station_craft') {
+      if (promptBtn) promptBtn.classList.add('hidden');
+      return !!(app.worldPortals && app.worldPortals.triggerInteractable(t));
+    }
     if (t.type === 'sage') {
       // Turn ranger gracefully toward sage
       facingYaw = Math.atan2(t.x - pos.x, t.z - pos.z);
@@ -913,8 +949,24 @@ export function createThirdPersonController(app, ctx, scene, camera) {
   }
 
   // Bind UI buttons
-  if (toggleBtn) toggleBtn.addEventListener('click', () => setActive());
-  if (exitBtn) exitBtn.addEventListener('click', () => setActive(false));
+  if (toggleBtn) {
+    toggleBtn.addEventListener('click', () => {
+      if (app.enterExploreMode && app.getAppMode && app.getAppMode() !== 'explore') {
+        app.enterExploreMode((currentHallId && currentHallId !== 'timeriver') ? currentHallId : 'timeriver');
+      } else if (app.enterMuseumMode && app.getAppMode && app.getAppMode() === 'explore') {
+        app.enterMuseumMode();
+      } else {
+        setActive();
+      }
+    });
+  }
+  if (exitBtn) exitBtn.addEventListener('click', () => {
+    if (app.enterMuseumMode && app.getAppMode && app.getAppMode() === 'explore') {
+      app.enterMuseumMode();
+    } else {
+      setActive(false);
+    }
+  });
   if (jumpBtn) jumpBtn.addEventListener('click', () => jump());
   if (dashBtn) dashBtn.addEventListener('click', () => dash());
   if (trialBtn) {
@@ -937,7 +989,15 @@ export function createThirdPersonController(app, ctx, scene, camera) {
       if (app.nightWalk && app.nightWalk.setActive) app.nightWalk.setActive(true);
     });
   }
-  if (promptBtn) promptBtn.addEventListener('click', () => interactNearest());
+  if (promptBtn) {
+    promptBtn.addEventListener('click', () => {
+      if (app.riverSail && app.riverSail.isActive && app.riverSail.isActive()) {
+        app.riverSail.dockNearest();
+      } else {
+        interactNearest();
+      }
+    });
+  }
 
   return {
     group,
@@ -1226,6 +1286,8 @@ export function createThirdPersonController(app, ctx, scene, camera) {
     setPose,
     getPose: () => ({ x: pos.x, feetY: pos.y, z: pos.z, yaw: camYaw }),
     getVectorPos: () => pos,
+    getCollision: () => collision,
+    ensureCollisionBaked,
     getNearestInteractable: () => nearestTarget,
     spawnFxRing,
     setSprintLocked: (v) => {

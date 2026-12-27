@@ -206,8 +206,12 @@ export function createGameplayUI(app) {
     dockRangerBtn.addEventListener('click', () => {
       const ctrl = app.getTimeRiverController && app.getTimeRiverController();
       const targetHall = (currentStop && currentStop.hallId) || (ctrl && ctrl.getActiveStop && ctrl.getActiveStop().hallId) || 'qingming';
-      if (app.enterHallById) app.enterHallById(targetHall);
-      if (app.thirdPerson && app.thirdPerson.setActive) app.thirdPerson.setActive(true);
+      if (app.enterExploreMode) {
+        app.enterExploreMode(targetHall);
+      } else {
+        if (app.enterHallById) app.enterHallById(targetHall);
+        if (app.thirdPerson && app.thirdPerson.setActive) app.thirdPerson.setActive(true);
+      }
     });
   }
 

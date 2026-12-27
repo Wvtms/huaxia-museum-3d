@@ -709,6 +709,9 @@ export function buildHallTimeRiver(ctx, root) {
     },
     stops: TIME_RIVER_STOPS,
     portalHits: stopNodes.map((n) => n.hitMesh),
-    boatPos
+    boatPos,
+    boat,
+    riverCurve,
+    getBoatForward: (out = new THREE.Vector3()) => riverCurve.getTangentAt(Math.min(0.999, Math.max(0.001, currentU)), out).normalize()
   };
 }

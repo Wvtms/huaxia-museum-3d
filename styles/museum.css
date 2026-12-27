@@ -310,7 +310,7 @@ body.cover-active #dolly-hud {
               visibility 0.64s ease;
 }
 .cover-screen.leaving { opacity: 0; transform: scale(1.025); pointer-events: none; }
-.cover-screen.hidden { opacity: 0; visibility: hidden; pointer-events: none; }
+.cover-screen.hidden { display: none !important; opacity: 0; visibility: hidden; pointer-events: none; }
 
 /* Subtle 26px cinema letterbox bars with whisper-thin gold hairline */
 .cinema-bar {
@@ -2096,3 +2096,347 @@ body.cinema-mode .tp-trial-bar { display: none; }
   #sage-modal { padding: 12px; padding-top: 64px; }
   .sage-panel { width: 100%; }
 }
+
+/* ============================================================
+   V33.0 DUAL-MODE ARCHITECTURE («双境归一 · 时间长河无缝入画»)
+   ============================================================ */
+
+/* Cover Dual-Mode Plaques */
+.cover-mode-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: stretch;
+}
+.cover-mode-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 22px;
+  min-width: 232px;
+  text-align: left;
+}
+.cover-mode-btn .mode-btn-body {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.cover-mode-btn .plaque-label {
+  font-size: 17px;
+  letter-spacing: 0.22em;
+  line-height: 1.15;
+}
+.cover-mode-btn .mode-sub {
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  color: rgba(255, 240, 206, 0.80);
+  font-family: var(--font-sans, sans-serif);
+  font-weight: 400;
+}
+.cover-mode-btn.secondary {
+  background: linear-gradient(145deg, rgba(22, 18, 16, 0.84), rgba(10, 12, 18, 0.88));
+  border-color: rgba(232, 194, 126, 0.56);
+}
+.cover-mode-btn.secondary:hover {
+  border-color: rgba(252, 224, 152, 0.88);
+  background: linear-gradient(145deg, rgba(44, 32, 22, 0.88), rgba(16, 18, 24, 0.92));
+}
+
+/* Streamlined Museum Mode Top Toolbar Dropdowns */
+.hud-drop-anchor {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+.hud-drop-btn .drop-caret {
+  width: 11px;
+  height: 11px;
+  opacity: 0.78;
+  margin-left: 1px;
+}
+.hud-dropdown {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  min-width: 172px;
+  padding: 6px;
+  border-radius: 12px;
+  background: linear-gradient(160deg, rgba(24, 18, 15, 0.96), rgba(11, 14, 21, 0.97));
+  border: 1px solid rgba(238, 198, 124, 0.48);
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.62);
+  backdrop-filter: blur(14px);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  z-index: 60;
+}
+.hud-dropdown.hidden { display: none; }
+.hud-dropdown .icon-btn {
+  width: 100%;
+  justify-content: flex-start;
+  padding: 8px 11px;
+  border-radius: 8px;
+  border-color: transparent;
+  background: rgba(255, 255, 255, 0.02);
+  font-size: 12px;
+  text-align: left;
+}
+.hud-dropdown .icon-btn:hover {
+  background: rgba(232, 184, 102, 0.16);
+  border-color: rgba(232, 194, 126, 0.35);
+}
+.hud-mode-cta {
+  border-color: rgba(250, 210, 126, 0.78) !important;
+  background: linear-gradient(135deg, rgba(168, 46, 30, 0.88), rgba(96, 26, 18, 0.92)) !important;
+  color: #fff6e0 !important;
+}
+
+/* Prevent Explore UI from showing in Museum Mode or Cover */
+.explore-menu-fab,
+.explore-menu-drawer,
+.explore-river-bar { display: none; }
+
+body.mode-explore .hud-top,
+body.mode-explore .hud-bottom,
+body.mode-explore #relic-compass,
+body.mode-explore #timeriver-hud,
+body.mode-explore #tp-hud .tp-actions,
+body.mode-explore #tp-hud small {
+  display: none !important;
+}
+body.mode-explore.explore-river #tp-hud { display: none !important; }
+body.mode-explore #tp-hud {
+  top: max(14px, env(safe-area-inset-top));
+  left: max(14px, env(safe-area-inset-left));
+  bottom: auto;
+  padding: 6px 12px 6px 6px;
+}
+body.mode-explore.cover-active .explore-menu-fab,
+body.mode-explore.cinema-mode .explore-menu-fab,
+body.mode-explore.cover-active .explore-river-bar,
+body.mode-explore.cinema-mode .explore-river-bar {
+  display: none !important;
+}
+
+/* Minimalist Corner FAB ("行囊 · 菜单") */
+body.mode-explore .explore-menu-fab {
+  position: fixed;
+  top: max(14px, env(safe-area-inset-top));
+  right: max(14px, env(safe-area-inset-right));
+  z-index: 42;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 9px 15px;
+  border-radius: 999px;
+  border: 1px solid rgba(246, 206, 126, 0.65);
+  background: linear-gradient(145deg, rgba(28, 18, 14, 0.88), rgba(12, 15, 22, 0.90));
+  color: #ffecc0;
+  font-family: var(--font-serif);
+  font-size: 13px;
+  letter-spacing: 0.08em;
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.5);
+  backdrop-filter: blur(12px);
+  cursor: pointer;
+}
+body.mode-explore .explore-menu-fab svg { width: 16px; height: 16px; }
+body.mode-explore .explore-menu-fab:hover {
+  border-color: #ffe69c;
+  filter: brightness(1.12);
+}
+
+/* Minimalist Explore Menu Drawer */
+body.mode-explore .explore-menu-drawer {
+  position: fixed;
+  top: calc(58px + env(safe-area-inset-top));
+  right: max(14px, env(safe-area-inset-right));
+  width: min(330px, calc(100vw - 28px));
+  max-height: calc(100dvh - 82px);
+  overflow-y: auto;
+  z-index: 65;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 15px;
+  border-radius: 14px;
+  background: linear-gradient(160deg, rgba(26, 18, 14, 0.96), rgba(10, 14, 21, 0.97));
+  border: 1px solid rgba(240, 200, 122, 0.56);
+  box-shadow: 0 24px 52px rgba(0, 0, 0, 0.68);
+  backdrop-filter: blur(16px);
+  color: #fcebd0;
+}
+body.mode-explore .explore-menu-drawer.hidden { display: none; }
+.ex-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid rgba(232, 194, 126, 0.22);
+  padding-bottom: 9px;
+}
+.ex-head h3 {
+  margin: 2px 0 0;
+  font-family: var(--font-serif);
+  font-size: 16px;
+  color: #ffeaad;
+}
+.ex-section {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+.ex-sec-title {
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  color: rgba(244, 212, 146, 0.78);
+}
+.ex-outfit-row {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 6px;
+}
+.ex-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+.ex-chip {
+  padding: 7px 6px;
+  border-radius: 8px;
+  border: 1px solid rgba(232, 194, 126, 0.30);
+  background: rgba(255, 248, 232, 0.05);
+  color: #fae8c8;
+  font-size: 12px;
+  font-family: var(--font-serif);
+  cursor: pointer;
+  transition: background 0.14s ease, border-color 0.14s ease;
+}
+.ex-chip:hover { background: rgba(238, 192, 108, 0.16); border-color: rgba(250, 218, 140, 0.62); }
+.ex-chip.active {
+  background: linear-gradient(135deg, rgba(168, 48, 30, 0.85), rgba(102, 26, 18, 0.9));
+  border-color: #ffe396;
+  color: #fff6e0;
+}
+.ex-footer-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding-top: 8px;
+  border-top: 1px solid rgba(232, 194, 126, 0.2);
+}
+.ex-footer-actions button { width: 100%; justify-content: center; }
+
+/* Minimalist Time-River Progress Strip (Zero buttons) */
+body.mode-explore.explore-river .explore-river-bar {
+  position: fixed;
+  bottom: max(18px, env(safe-area-inset-bottom));
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(460px, calc(100vw - 32px));
+  z-index: 26;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 16px;
+  border-radius: 14px;
+  background: linear-gradient(145deg, rgba(18, 16, 14, 0.82), rgba(9, 13, 20, 0.84));
+  border: 1px solid rgba(242, 202, 124, 0.45);
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.48);
+  backdrop-filter: blur(12px);
+  pointer-events: none;
+}
+body.mode-explore.explore-river .explore-river-bar.hidden { display: none; }
+.er-meta {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+}
+.er-meta strong {
+  font-family: var(--font-serif);
+  font-size: 13.5px;
+  color: #ffebc0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.er-meta span {
+  font-size: 11px;
+  color: #79efc0;
+  white-space: nowrap;
+}
+.er-track {
+  width: 100%;
+  height: 4px;
+  border-radius: 999px;
+  background: rgba(255, 232, 180, 0.16);
+  overflow: hidden;
+}
+.er-fill {
+  height: 100%;
+  width: 10%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #56f0dc, #ffda7a);
+  transition: width 0.2s ease;
+}
+.er-hint {
+  font-size: 10.5px;
+  color: rgba(246, 228, 192, 0.72);
+  text-align: center;
+}
+
+/* Keep explore-river dock prompt above bottom river progress bar */
+body.mode-explore.explore-river #tp-interact-prompt {
+  bottom: calc(100px + env(safe-area-inset-bottom));
+}
+
+/* Symmetric 2x2 touch action pad in Explore Mode halls; crisp 2-button pair on Time River */
+body.mode-explore.explore-hall .touch-actions {
+  grid-template-columns: repeat(2, auto);
+  grid-template-rows: auto auto;
+  align-items: end;
+  justify-items: center;
+  gap: 10px;
+}
+body.mode-explore.explore-river .touch-actions {
+  grid-template-columns: repeat(2, auto);
+  grid-template-rows: auto;
+  align-items: center;
+  justify-items: center;
+  gap: 10px;
+}
+
+@media (max-width: 1024px) {
+  /* Allow dropdowns to escape toolbar overflow on tablet/desktop */
+  .toolbar { overflow: visible; }
+  body.mode-explore .hud-top { display: none !important; }
+  body.mode-explore.explore-river .explore-river-bar {
+    bottom: calc(18px + env(safe-area-inset-bottom));
+    width: min(360px, calc(100vw - 260px));
+  }
+  body.mode-explore.explore-river .touch-stick-zone,
+  body.mode-explore.explore-river .touch-actions {
+    bottom: calc(22px + env(safe-area-inset-bottom));
+  }
+  body.mode-explore.explore-hall .touch-stick-zone,
+  body.mode-explore.explore-hall .touch-actions {
+    bottom: calc(22px + env(safe-area-inset-bottom));
+  }
+  body.mode-explore.explore-hall #tp-interact-prompt {
+    bottom: calc(36px + env(safe-area-inset-bottom));
+  }
+}
+
+@media (max-width: 720px) {
+  .cover-mode-grid { flex-direction: column; width: 100%; }
+  .cover-mode-btn { width: 100%; min-width: 0; padding: 10px 16px; }
+  body.mode-explore.explore-river .explore-river-bar {
+    top: max(62px, env(safe-area-inset-top));
+    bottom: auto;
+    width: calc(100vw - 28px);
+  }
+  body.mode-explore .tp-radar-wrap,
+  body.mode-explore #tp-minimap { width: 64px; height: 64px; }
+  body.mode-explore .tp-north { left: 32px; }
+  .hud-dropdown { right: auto; left: 0; }
+}
+

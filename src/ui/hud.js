@@ -165,12 +165,123 @@ export function createHUDController(app) {
     hallStrip.appendChild(chip);
   });
 
+  // V33.0 Streamlined Museum Toolbar Dropdowns
+  const dropAnchors = Array.from(document.querySelectorAll('.hud-drop-anchor'));
+  function closeDropdowns() {
+    dropAnchors.forEach((a) => {
+      const m = a.querySelector('.hud-dropdown');
+      const b = a.querySelector('.hud-drop-btn');
+      if (m) m.classList.add('hidden');
+      if (b) b.setAttribute('aria-expanded', 'false');
+    });
+  }
+  dropAnchors.forEach((a) => {
+    const btn = a.querySelector('.hud-drop-btn');
+    const menu = a.querySelector('.hud-dropdown');
+    if (!btn || !menu) return;
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const willOpen = menu.classList.contains('hidden');
+      closeDropdowns();
+      if (willOpen) {
+        menu.classList.remove('hidden');
+        btn.setAttribute('aria-expanded', 'true');
+      }
+    });
+    menu.addEventListener('click', (e) => {
+      if (e.target.closest('button')) {
+        closeDropdowns();
+      }
+    });
+  });
+  document.addEventListener('pointerdown', (e) => {
+    if (!e.target.closest('.hud-drop-anchor')) closeDropdowns();
+  });
+
+  // V33.0 Minimalist Third-Person Explore Menu Drawer ("行囊 · 菜单")
+  const exploreMenuBtn = document.getElementById('btn-explore-menu');
+  const exploreDrawer = document.getElementById('explore-menu-drawer');
+  const exploreCloseBtn = document.getElementById('btn-close-explore-menu');
+  if (exploreMenuBtn) {
+    exploreMenuBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      if (app.toggleExploreMenu) app.toggleExploreMenu();
+      if (app.mobileControls && app.mobileControls.syncUI) app.mobileControls.syncUI();
+      syncExploreMenuState();
+    });
+  }
+  if (exploreCloseBtn) {
+    exploreCloseBtn.addEventListener('click', () => {
+      if (app.modeManager) app.modeManager.closeExploreMenu();
+      if (app.mobileControls && app.mobileControls.syncUI) app.mobileControls.syncUI();
+    });
+  }
+
+  function syncExploreMenuState() {
+    if (!exploreDrawer) return;
+    const curO = app.thirdPerson && app.thirdPerson.getOutfit ? app.thirdPerson.getOutfit() : null;
+    exploreDrawer.querySelectorAll('[data-ex-outfit]').forEach((b) => {
+      b.classList.toggle('active', !!(curO && curO.id === b.dataset.exOutfit));
+    });
+    const styleLbl = document.getElementById('ex-style-label');
+    if (styleLbl) styleLbl.textContent = app.getStyleMode && app.getStyleMode() === 'gongbi' ? '工笔三渲二' : '纯3D雕塑';
+    const retRiver = document.getElementById('btn-ex-river');
+    if (retRiver) {
+      const h = app.getCurrentHall && app.getCurrentHall();
+      retRiver.style.display = (h && h.id !== 'timeriver') ? 'inline-flex' : 'none';
+    }
+  }
+
+  if (exploreDrawer) {
+    exploreDrawer.querySelectorAll('[data-ex-outfit]').forEach((b) => {
+      b.addEventListener('click', () => {
+        if (app.thirdPerson && app.thirdPerson.setOutfit) app.thirdPerson.setOutfit(b.dataset.exOutfit);
+        syncExploreMenuState();
+      });
+    });
+    const bindEx = (id, fn) => {
+      const el = document.getElementById(id);
+      if (el) el.addEventListener('click', () => {
+        if (app.modeManager) app.modeManager.closeExploreMenu();
+        fn();
+        if (app.mobileControls && app.mobileControls.syncUI) app.mobileControls.syncUI();
+      });
+    };
+    bindEx('btn-ex-passport', () => app.gameplay && app.gameplay.openPassport('codex'));
+    bindEx('btn-ex-printing', () => app.printingPress && app.printingPress.open(true));
+    bindEx('btn-ex-dougong', () => app.dougongLab && app.dougongLab.open(true));
+    bindEx('btn-ex-explode', () => app.explode && app.explode.openPanel(true));
+    bindEx('btn-ex-bianzhong', () => app.bianzhong && app.bianzhong.open(true));
+    bindEx('btn-ex-blessing', () => app.blessing && app.blessing.open(true));
+    bindEx('btn-ex-postcard', () => app.postcard && app.postcard.open(true));
+    bindEx('btn-ex-nightwalk', () => app.nightWalk && app.nightWalk.setActive(true));
+    bindEx('btn-ex-trial', () => {
+      const h = app.getCurrentHall && app.getCurrentHall();
+      if (h && h.id !== 'timeriver' && app.qinggongTrial) app.qinggongTrial.toggleTrial();
+    });
+    bindEx('btn-ex-style', () => { if (app.toggleStyleMode) app.toggleStyleMode(); });
+    bindEx('btn-ex-audio', () => { if (app.audio && app.audio.toggle) app.audio.toggle(); });
+    bindEx('btn-ex-time', () => {
+      const order = ['dusk', 'rain_night', 'mist', 'noon', 'night'];
+      const cur = document.querySelector('#time-group .pill-btn.active')?.dataset.time || 'dusk';
+      const next = order[(order.indexOf(cur) + 1) % order.length];
+      app.applyAtmosphere(next);
+    });
+    bindEx('btn-ex-river', () => {
+      const h = app.getCurrentHall && app.getCurrentHall();
+      if (app.returnToExploreRiver) app.returnToExploreRiver(h ? h.id : null);
+    });
+    bindEx('btn-ex-museum', () => { if (app.enterMuseumMode) app.enterMuseumMode(); });
+    bindEx('btn-ex-cover', () => { if (app.showCover) app.showCover(); });
+  }
+
   return {
     onHallLoaded(hall, idx) {
       document.getElementById('hud-seal').textContent = hall.seal;
       document.getElementById('hud-title').textContent = hall.title;
       document.getElementById('hud-sub').textContent = hall.sub;
       infoCard.classList.add('hidden');
+      closeDropdowns();
       document.querySelectorAll('.hall-chip').forEach((ch, ci) => ch.classList.toggle('active', ci === idx));
       document.querySelectorAll('.hall-card').forEach((cd, ci) => cd.classList.toggle('active', ci === idx));
 
@@ -212,6 +323,7 @@ export function createHUDController(app) {
         return { pos: item.pos, el };
       });
       renderHistory(hall);
+      syncExploreMenuState();
       return pins;
     },
     openPinInfo(item) {
@@ -219,6 +331,8 @@ export function createHUDController(app) {
       infoTitle.textContent = item.title;
       infoDesc.textContent = item.desc;
       infoCard.classList.remove('hidden');
-    }
+    },
+    closeDropdowns,
+    syncExploreMenuState
   };
 }

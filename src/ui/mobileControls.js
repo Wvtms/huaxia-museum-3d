@@ -139,7 +139,9 @@ export function createMobileControls(app) {
     stopBtnPropagation(interactBtn);
     interactBtn.addEventListener('click', (e) => {
       e.stopPropagation();
-      if (app.thirdPerson && app.thirdPerson.isActive()) {
+      if (app.riverSail && app.riverSail.isActive && app.riverSail.isActive()) {
+        app.riverSail.dockNearest();
+      } else if (app.thirdPerson && app.thirdPerson.isActive()) {
         app.thirdPerson.interactNearest();
       } else if (app.nightWalk && app.nightWalk.isActive()) {
         app.nightWalk.approachSage();
@@ -151,7 +153,12 @@ export function createMobileControls(app) {
     stopBtnPropagation(sprintBtn);
     sprintBtn.addEventListener('click', (e) => {
       e.stopPropagation();
-      if (app.thirdPerson && app.thirdPerson.isActive()) {
+      const sailOn = !!(app.riverSail && app.riverSail.isActive && app.riverSail.isActive());
+      if (sailOn) {
+        lastSprint = !lastSprint;
+        app.riverSail.setBoost(lastSprint);
+        sprintBtn.classList.toggle('active', lastSprint);
+      } else if (app.thirdPerson && app.thirdPerson.isActive()) {
         lastSprint = !lastSprint;
         app.thirdPerson.setSprintLocked(lastSprint);
         sprintBtn.classList.toggle('active', lastSprint);
@@ -176,22 +183,49 @@ export function createMobileControls(app) {
   function syncUI() {
     if (!root) return;
     const tpOn = !!(app.thirdPerson && app.thirdPerson.isActive());
+    const sailOn = !!(app.riverSail && app.riverSail.isActive && app.riverSail.isActive());
     const nwOn = !!(app.nightWalk && app.nightWalk.isActive());
+    const isExplore = !!(app.getAppMode && app.getAppMode() === 'explore');
     const modalOpen = !!document.querySelector('.museum-modal:not(.hidden)');
-    const hideAll = modalOpen || document.body.classList.contains('cover-active') || document.body.classList.contains('cinema-mode');
-    root.classList.toggle('hidden', hideAll || (!tpOn && !nwOn));
-    if (hideAll || (!tpOn && !nwOn)) {
+    const exploreMenuEl = document.getElementById('explore-menu-drawer');
+    const exploreMenuOpen = !!(exploreMenuEl && !exploreMenuEl.classList.contains('hidden'));
+    const hideAll = modalOpen || exploreMenuOpen || document.body.classList.contains('cover-active') || document.body.classList.contains('cinema-mode');
+    root.classList.toggle('hidden', hideAll || (!tpOn && !nwOn && !sailOn));
+    if (hideAll || (!tpOn && !nwOn && !sailOn)) {
       if (input.active) resetStick();
+      return;
+    }
+
+    const sprintLabel = sprintBtn ? sprintBtn.querySelector('span') : null;
+    if (sailOn) {
+      if (jumpBtn) jumpBtn.style.display = 'none';
+      if (dashBtn) dashBtn.style.display = 'none';
+      if (trialBtn) trialBtn.style.display = 'none';
+      if (switchBtn) switchBtn.style.display = 'none';
+      if (sprintBtn) {
+        sprintBtn.style.display = 'flex';
+        if (sprintLabel) sprintLabel.textContent = '加速';
+      }
+      if (interactBtn && interactLabel) {
+        const dock = app.riverSail.getDockableStop ? app.riverSail.getDockableStop() : null;
+        interactBtn.classList.toggle('ready', !!dock);
+        interactBtn.style.opacity = dock ? '1' : '0.55';
+        interactLabel.textContent = dock ? '登岸' : '待渡';
+      }
       return;
     }
 
     if (jumpBtn) jumpBtn.style.display = tpOn ? 'flex' : 'none';
     if (dashBtn) dashBtn.style.display = tpOn ? 'flex' : 'none';
     if (trialBtn) {
-      trialBtn.style.display = tpOn ? 'flex' : 'none';
+      trialBtn.style.display = (tpOn && !isExplore) ? 'flex' : 'none';
       trialBtn.classList.toggle('active', !!(app.qinggongTrial && app.qinggongTrial.isRunning()));
     }
-    if (sprintBtn) sprintBtn.style.display = tpOn ? 'flex' : 'none';
+    if (switchBtn) switchBtn.style.display = (tpOn && isExplore) ? 'none' : 'flex';
+    if (sprintBtn) {
+      sprintBtn.style.display = tpOn ? 'flex' : 'none';
+      if (sprintLabel) sprintLabel.textContent = '疾跑';
+    }
     if (switchLabel) switchLabel.textContent = tpOn ? '掌灯' : '游侠';
 
     if (interactBtn && interactLabel) {
@@ -199,7 +233,16 @@ export function createMobileControls(app) {
         const near = app.thirdPerson.getNearestInteractable ? app.thirdPerson.getNearestInteractable() : null;
         interactBtn.classList.toggle('ready', !!near);
         interactBtn.style.opacity = near ? '1' : '0.62';
-        interactLabel.textContent = near ? (near.type === 'sage' ? '拜谒' : (near.type === 'relic' ? '鉴宝' : '考据')) : '互动';
+        let lbl = '互动';
+        if (near) {
+          if (near.type === 'sage') lbl = '拜谒';
+          else if (near.type === 'relic') lbl = '鉴宝';
+          else if (near.type === 'portal_river') lbl = '回长河';
+          else if (near.type === 'station_trial') lbl = '试炼';
+          else if (near.type === 'station_craft') lbl = '百工';
+          else lbl = '考据';
+        }
+        interactLabel.textContent = lbl;
       } else {
         interactBtn.classList.add('ready');
         interactBtn.style.opacity = '1';

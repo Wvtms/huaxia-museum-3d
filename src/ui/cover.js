@@ -30,6 +30,7 @@ export function createCoverController(app) {
   const activeHint = document.getElementById('cover-active-hint');
   const nodesWrap = document.getElementById('cover-filmstrip-nodes');
   const progressLine = document.getElementById('cover-filmstrip-progress');
+  const enterExploreBtn = document.getElementById('btn-enter-explore');
   const enterBtn = document.getElementById('btn-enter-museum');
   const catalogBtn = document.getElementById('btn-cover-catalog');
   const audioBtn = document.getElementById('btn-cover-audio');
@@ -115,7 +116,7 @@ export function createCoverController(app) {
       const idx = Number(btn.dataset.idx);
       if (!Number.isNaN(idx)) {
         selectHall(idx, true);
-        enterMuseum(false);
+        enterMode('museum', false);
       }
     });
   }
@@ -205,7 +206,7 @@ export function createCoverController(app) {
     });
   }
 
-  function enterMuseum(openCatalog = false) {
+  function enterMode(mode = 'museum', openCatalog = false) {
     if (!isVisible) return;
     closePopovers();
     isVisible = false;
@@ -213,6 +214,13 @@ export function createCoverController(app) {
     document.body.classList.remove('cover-active');
     stopFxLoop();
     if (app.audio && app.audio.fadeInOnEnter) app.audio.fadeInOnEnter();
+
+    if (mode === 'explore') {
+      if (app.enterExploreMode) app.enterExploreMode('timeriver');
+    } else {
+      if (app.enterMuseumMode) app.enterMuseumMode();
+    }
+
     setTimeout(() => {
       coverEl.classList.add('hidden');
       coverEl.classList.remove('leaving');
@@ -225,26 +233,30 @@ export function createCoverController(app) {
 
   function showCover() {
     if (isVisible) return;
+    if (typeof app.closeFloatingPanels === 'function') app.closeFloatingPanels();
     isVisible = true;
     reelStartMs = performance.now();
     updatePreviewInfo(app.getCurrentHallIndex());
     syncStyleButtons(app.getStyleMode());
     coverEl.classList.remove('hidden', 'leaving');
     document.body.classList.add('cover-active');
+    if (app.mobileControls && app.mobileControls.syncUI) app.mobileControls.syncUI();
     startFxLoop();
   }
 
-  if (enterBtn) enterBtn.addEventListener('click', () => enterMuseum(false));
-  if (catalogBtn) catalogBtn.addEventListener('click', () => enterMuseum(true));
+  if (enterExploreBtn) enterExploreBtn.addEventListener('click', () => enterMode('explore', false));
+  if (enterBtn) enterBtn.addEventListener('click', () => enterMode('museum', false));
+  if (catalogBtn) catalogBtn.addEventListener('click', () => enterMode('museum', true));
   if (returnCoverBtn) returnCoverBtn.addEventListener('click', () => showCover());
 
   window.addEventListener('keydown', (e) => {
     if (!isVisible) return;
     if (e.key === 'Escape') { closePopovers(); return; }
     if (e.key === 'Enter' || e.key === ' ') {
-      if (document.activeElement && document.activeElement.tagName === 'BUTTON' && document.activeElement !== enterBtn) return;
+      if (document.activeElement && document.activeElement.tagName === 'BUTTON' &&
+          document.activeElement !== enterBtn && document.activeElement !== enterExploreBtn) return;
       e.preventDefault();
-      enterMuseum(false);
+      enterMode('explore', false);
     }
   });
 
@@ -363,13 +375,15 @@ export function createCoverController(app) {
   startFxLoop();
 
   return {
-    markReady(msg = '实时三维引擎就绪 · 时间长河典藏 · V28.0') {
+    markReady(msg = '实时三维引擎就绪 · 双境归一 · V33.0') {
       if (statusDot) statusDot.classList.add('ready');
       if (statusText) statusText.textContent = msg;
+      if (enterExploreBtn) enterExploreBtn.classList.add('ready');
       if (enterBtn) enterBtn.classList.add('ready');
     },
     show: showCover,
-    hide: () => enterMuseum(false),
+    hide: (mode = 'museum') => enterMode(mode, false),
+    hideAndEnter: (mode = 'explore') => enterMode(mode, false),
     isVisible: () => isVisible,
     getParallax: () => ({ x: smoothPx, y: smoothPy }),
     togglePopover,
