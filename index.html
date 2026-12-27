@@ -1,0 +1,792 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>华夏历史三维数字博物馆 V32.0 · 九州踏云 · 百工入画终极典藏版</title>
+  <link rel="icon" href="data:," />
+  <link rel="stylesheet" href="./styles/museum.css" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "./vendor/three/build/three.module.js",
+        "three/addons/": "./vendor/three/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body class="cover-active">
+  <!-- V32.0 3A Frameless Cinema Prologue (Zero glass box, zero native emoji, >80% live 3D world) -->
+  <section id="cover-screen" class="cover-screen" aria-label="华夏历史数字博物馆开卷序幕">
+    <!-- Subtle Cinema Letterbox Bars (26px) -->
+    <div class="cinema-bar top" aria-hidden="true"></div>
+    <div class="cinema-bar bottom" aria-hidden="true"></div>
+
+    <!-- Borderless Ink-Feather Left Scrim -->
+    <div class="cover-scrim" aria-hidden="true"></div>
+    <canvas id="cover-fx-canvas" class="cover-fx-canvas" aria-hidden="true"></canvas>
+
+    <!-- Ultra-Minimal Top Cinema Telemetry -->
+    <header class="cover-top">
+      <div class="cover-eyebrow">
+        <span class="eyebrow-diamond" aria-hidden="true"></span>
+        <span>NATIONAL DIGITAL HERITAGE</span>
+        <span class="eyebrow-sep">·</span>
+        <span>VOL. 0 — X</span>
+        <span class="eyebrow-sep">·</span>
+        <span class="eyebrow-drag">
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.25" aria-hidden="true"><circle cx="8" cy="8" r="5.5"/><path d="M8 2.5v2M8 11.5v2M2.5 8h2M11.5 8h2"/><circle cx="8" cy="8" r="1.3" fill="currentColor" stroke="none"/></svg>
+          拖拽画面环视实景
+        </span>
+      </div>
+      <div class="cover-top-right">
+        <button id="btn-cover-reel" class="cover-text-link active" type="button" title="暂停或继续十朝自动巡演">
+          <span class="reel-dot" aria-hidden="true"></span>
+          <span id="cover-reel-label">巡演中</span>
+        </button>
+        <span class="eyebrow-sep" aria-hidden="true">·</span>
+        <span class="cover-engine-status">
+          <span id="cover-status-dot" class="cover-status-dot" aria-hidden="true"></span>
+          <span id="cover-status-text">载入典藏贴图</span>
+        </span>
+      </div>
+    </header>
+
+    <!-- Floating Borderless Monumental Left Composition -->
+    <main class="cover-stage">
+      <div id="cover-hero" class="cover-monument">
+        <!-- Delicate Vector Vermilion Seal + Curatorial Label -->
+        <div class="cover-seal-row cover-anim-1">
+          <svg class="cover-seal-svg" viewBox="0 0 44 44" fill="none" aria-hidden="true">
+            <rect x="2" y="2" width="40" height="40" rx="2" fill="#9c2117" stroke="#f0cd84" stroke-width="1.2"/>
+            <rect x="5.5" y="5.5" width="33" height="33" stroke="#f7dfb0" stroke-width="0.7" stroke-opacity="0.7"/>
+            <path d="M14 14h16M22 10v24M14 21h16M16 28h12M13 14v8M31 14v8" stroke="#fff3db" stroke-width="1.75" stroke-linecap="square"/>
+            <rect x="17" y="17.5" width="10" height="7" stroke="#fff3db" stroke-width="1.25"/>
+          </svg>
+          <div class="cover-kicker">
+            <span class="kicker-en">IMMERSIVE HERITAGE · V32.0</span>
+            <span class="kicker-cn">踏云试炼 · 毕昇活字 · 四朝霓裳 · 触控漫游</span>
+          </div>
+        </div>
+
+        <!-- Single-Line Non-Wrapping Gold-Foil Monumental Title -->
+        <h1 class="cover-main-title cover-anim-2">华夏历史数字博物馆</h1>
+
+        <!-- Thin Gold Cloud-Scroll Vector Divider -->
+        <svg class="cover-divider cover-anim-2" viewBox="0 0 420 14" fill="none" aria-hidden="true">
+          <defs>
+            <linearGradient id="goldRule" x1="0" y1="0" x2="420" y2="0" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#f2d38a" stop-opacity="0.95"/>
+              <stop offset="68%" stop-color="#e4ba67" stop-opacity="0.48"/>
+              <stop offset="100%" stop-color="#e4ba67" stop-opacity="0"/>
+            </linearGradient>
+          </defs>
+          <path d="M0 7H140" stroke="url(#goldRule)" stroke-width="1"/>
+          <path d="M146 7c4-4 8-4 12 0 4 4 8 4 12 0" stroke="#f3d48c" stroke-width="1.15" stroke-linecap="round"/>
+          <path d="M176 7H420" stroke="url(#goldRule)" stroke-width="1"/>
+          <circle cx="4" cy="7" r="2" fill="#f3d48c"/>
+        </svg>
+
+        <!-- Poetic Single-Line Subtitle -->
+        <p class="cover-subtitle cover-anim-3">泛舟三千年时间长河 · 踏云穿环十朝轻功 · 毕昇活字亲印宋刻</p>
+
+        <!-- Borderless Active-Hall Live Beacon -->
+        <div class="cover-hall-beacon cover-anim-4">
+          <div class="beacon-head">
+            <span class="beacon-dot" aria-hidden="true"></span>
+            <strong id="cover-preview-name">序卷 · 华夏三千年时间长河</strong>
+          </div>
+          <p id="cover-preview-desc" class="beacon-desc">摇橹溯流三千年 · 十朝时空渡口自由登岸 · 东西方历史同期坐标</p>
+        </div>
+
+        <!-- Primary Lacquer-Gold Architectural Plaque + Borderless Micro-Icon Links -->
+        <div class="cover-actions cover-anim-5">
+          <button id="btn-enter-museum" class="btn-plaque-enter" type="button">
+            <span class="plaque-inner-border" aria-hidden="true"></span>
+            <span class="plaque-shine" aria-hidden="true"></span>
+            <span class="plaque-label">启 卷 泛 舟</span>
+            <svg class="plaque-arrow" viewBox="0 0 20 12" fill="none" stroke="currentColor" stroke-width="1.35" aria-hidden="true"><path d="M1 6h17M13 1l5 5-5 5"/></svg>
+          </button>
+
+          <nav class="cover-micro-links" aria-label="开卷快捷功能">
+            <button id="btn-cover-catalog" class="micro-link" type="button">
+              <svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.25" aria-hidden="true"><path d="M2 7.5 9 3l7 4.5M3.5 8v6M7.2 8v6M10.8 8v6M14.5 8v6M2 14.5h14"/></svg>
+              <span>十景目录</span>
+            </button>
+            <span class="micro-sep" aria-hidden="true">·</span>
+            <div class="popover-anchor">
+              <button id="btn-cover-style-pop" class="micro-link" type="button" aria-expanded="false" aria-controls="pop-cover-style">
+                <svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.25" aria-hidden="true"><path d="M12.8 3.2a2.1 2.1 0 0 1 3 3L6.6 15.4 3 16l.6-3.6L12.8 3.2Z"/><path d="M11 5l3 3"/></svg>
+                <span class="cover-action-text">画风</span>
+              </button>
+              <div id="pop-cover-style" class="cover-popover hidden" role="menu" aria-label="画风切换">
+                <button class="pop-item cover-style-btn active" data-style="gongbi" type="button">
+                  <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.25"><path d="M11.5 2.5l2 2L5 13H3v-2l8.5-8.5Z"/></svg>
+                  <span><strong>工笔三渲二</strong><small>宋画矿彩 · 墨韵宣纸</small></span>
+                </button>
+                <button class="pop-item cover-style-btn" data-style="sculpture" type="button">
+                  <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.25"><path d="M8 2l5.5 3v6L8 14l-5.5-3V5L8 2Z"/><path d="M2.5 5 8 8l5.5-3M8 8v6"/></svg>
+                  <span><strong>纯 3D 雕塑</strong><small>物理 PBR · 玉陶青铜</small></span>
+                </button>
+              </div>
+            </div>
+            <span class="micro-sep" aria-hidden="true">·</span>
+            <div class="popover-anchor">
+              <button id="btn-cover-weather-pop" class="micro-link" type="button" aria-expanded="false" aria-controls="pop-cover-weather">
+                <svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.25" aria-hidden="true"><circle cx="9" cy="9" r="3.4"/><path d="M9 2v2M9 14v2M2 9h2M14 9h2M4.1 4.1l1.4 1.4M12.5 12.5l1.4 1.4M13.9 4.1l-1.4 1.4M5.5 12.5l-1.4 1.4"/></svg>
+                <span class="cover-action-text">天色</span>
+              </button>
+              <div id="pop-cover-weather" class="cover-popover hidden" role="menu" aria-label="天色氛围">
+                <button class="pop-item cover-weather-btn active" data-time="dusk" type="button">
+                  <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.25"><path d="M2 11h12M4 11a4 4 0 0 1 8 0M8 3.5V5M3.5 6.5l1.1 1.1M12.5 6.5l-1.1 1.1"/></svg>
+                  <span><strong>青绿暮色</strong><small>金碧霞光 · 华灯初上</small></span>
+                </button>
+                <button class="pop-item cover-weather-btn" data-time="rain_night" type="button">
+                  <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.25"><path d="M10.5 2.5a4.5 4.5 0 1 0 3 7.8A4.2 4.2 0 0 1 10.5 2.5Z"/><path d="M5 12l-1 2M8.5 12l-1 2M12 12l-1 2"/></svg>
+                  <span><strong>雨夜烟波</strong><small>微雨倒影 · 流光溢彩</small></span>
+                </button>
+                <button class="pop-item cover-weather-btn" data-time="mist" type="button">
+                  <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.25"><path d="M2.5 6h8.5M4.5 9.2h9M2.5 12.4h6.5"/></svg>
+                  <span><strong>青绿晨雾</strong><small>水墨岚气 · 淡远清透</small></span>
+                </button>
+                <button class="pop-item cover-weather-btn" data-time="noon" type="button">
+                  <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.25"><circle cx="8" cy="8" r="3"/><path d="M8 1.8v1.6M8 12.6v1.6M1.8 8h1.6M12.6 8h1.6M3.6 3.6l1.1 1.1M11.3 11.3l1.1 1.1M12.4 3.6l-1.1 1.1M4.7 11.3l-1.1 1.1"/></svg>
+                  <span><strong>晴昼朗日</strong><small>碧空朗照 · 丹青分明</small></span>
+                </button>
+              </div>
+            </div>
+            <span class="micro-sep" aria-hidden="true">·</span>
+            <button id="btn-cover-audio" class="micro-link" type="button" aria-pressed="false">
+              <svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.25" aria-hidden="true"><path d="M7.5 13V4.5l7-1.5v8.5"/><circle cx="5.5" cy="13" r="2"/><circle cx="12.5" cy="11.5" r="2"/></svg>
+              <span class="cover-action-text">雅乐</span>
+            </button>
+          </nav>
+        </div>
+      </div>
+    </main>
+
+    <!-- Bottom Filmstrip 10-Dynasty Timeline -->
+    <footer class="cover-bottom">
+      <nav id="cover-hall-rail" class="cover-filmstrip" aria-label="十朝巡演胶片时间轴">
+        <div class="filmstrip-track" aria-hidden="true">
+          <div id="cover-filmstrip-progress" class="filmstrip-progress"></div>
+        </div>
+        <div id="cover-filmstrip-nodes" class="filmstrip-nodes"></div>
+      </nav>
+      <div class="cover-foot-meta">
+        <span id="cover-active-hint">河 · 前221—1759《华夏时间长河》</span>
+        <span class="cover-foot-keys">点击节点切换场景 · 双击或按 <code>Enter</code> 入画 · <code>V</code> 切换画风</span>
+      </div>
+    </footer>
+  </section>
+
+  <div id="canvas-container"></div>
+  <div id="pins-layer"></div>
+  <div id="explode-pins-layer"></div>
+  <div id="sages-layer"></div>
+  <div id="relics-layer"></div>
+  <div id="celebration-banner" aria-live="polite"></div>
+  <div id="dolly-hud">滑动变焦 Dolly Zoom · FOV 44°</div>
+  <button id="cinema-exit" class="cinema-exit" title="退出纯净观景 (快捷键 H)">退出纯净观景 (H)</button>
+
+  <!-- Top HUD -->
+  <header class="hud-top">
+    <div class="brand-card">
+      <div id="hud-seal" class="seal-badge">河</div>
+      <div class="brand-text">
+        <h1 id="hud-title">序卷 · 华夏三千年时间长河</h1>
+        <p id="hud-sub">摇橹溯流三千年 · 十朝时空渡口自由登岸 · 东西方历史同期坐标</p>
+      </div>
+    </div>
+    <div class="toolbar">
+      <button id="btn-cover" class="icon-btn" title="返回开卷序幕封面页">序幕</button>
+      <button id="btn-timeriver" class="icon-btn icon-btn-svg active" title="返回华夏三千年时间长河泛舟">
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3"><path d="M1.5 11.2c2-1.2 4 1.2 6 0s4 1.2 7 0M3.5 8.5h9l-1.4 2.2H4.9L3.5 8.5ZM8 3v5.5M8 3.2l4 2.4-4 1.6"/></svg>
+        <span>长河</span>
+      </button>
+      <button id="btn-passport" class="icon-btn icon-btn-svg" title="打开《华夏十朝拾遗印谱》、十朝名士谱、踏云百工谱与五题连答">
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3"><rect x="2.5" y="2" width="11" height="12" rx="1"/><path d="M5.5 6h5M8 4v6M5.5 10h5"/></svg>
+        <span>拾遗 <strong id="btn-passport-count" class="pass-pill">0/20</strong></span>
+      </button>
+      <button id="btn-thirdperson" class="icon-btn icon-btn-svg" title="游侠入画 · 第三人称十朝实景漫游、御风冲刺与踏云试炼 (快捷键 T)">
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3"><path d="M1.8 6.8 8 2.8l6.2 4H1.8Z"/><path d="M5.4 9.5 8 8.2l2.6 1.3M4.6 14l1.9-4.5M11.4 14l-1.9-4.5"/></svg>
+        <span>游侠漫游</span>
+      </button>
+      <button id="btn-nightwalk" class="icon-btn icon-btn-svg" title="掌灯漫步 · 第一人称提灯夜游与十朝名士奇遇 (快捷键 G)">
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3"><path d="M8 1.5v2M5.5 4h5l.8 5.2-3.3 1.8-3.3-1.8L5.5 4ZM6.2 12.2l1.8 2 1.8-2"/></svg>
+        <span>掌灯漫步</span>
+      </button>
+      <button id="btn-explode" class="icon-btn icon-btn-svg" title="营造天工 · 古建五层大木作三维拆解透视 (快捷键 X)">
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3"><path d="M8 1.8 14 5 8 8.2 2 5 8 1.8ZM2 8.2 8 11.4 14 8.2M2 11.4 8 14.6 14 11.4"/></svg>
+        <span>营造拆解</span>
+      </button>
+      <button id="btn-dougong" class="icon-btn icon-btn-svg" title="鲁班天工 · 宋式斗拱榫卯亲手拼装与八级抗震工坊 (快捷键 M)">
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3"><path d="M2 5h12v2.2H2zM5 7.2h6v3H5zM6.5 10.2h3V14h-3zM1 3h14v2H1z"/></svg>
+        <span>鲁班榫卯</span>
+      </button>
+      <button id="btn-printing" class="icon-btn icon-btn-svg" title="毕昇活字 · 宋代胶泥活字排印与宋刻书叶工坊 (快捷键 K)">
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3"><rect x="2" y="2" width="12" height="12" rx="1"/><path d="M6 2v12M10 2v12M2 6h12M2 10h12"/></svg>
+        <span>活字印坊</span>
+      </button>
+      <button id="btn-bianzhong" class="icon-btn icon-btn-svg" title="礼乐中华 · 曾侯乙青铜编钟演奏台 (快捷键 B)">
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3"><path d="M2 3h12M5 3v2M11 3v2M3.6 5h2.8l.7 6H2.9l.7-6ZM9.6 5h2.8l.7 6H8.9l.7-6ZM4 13h8"/></svg>
+        <span>礼乐编钟</span>
+      </button>
+      <button id="btn-blessing" class="icon-btn icon-btn-svg" title="万象祈福 · 3D孔明灯放飞与盛世烟花 (快捷键 F)">
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3"><path d="M8 2v2M4 4l1.4 1.4M12 4l-1.4 1.4M5.4 6.6h5.2l-.9 5.4H6.3l-.9-5.4ZM6.6 14h2.8"/></svg>
+        <span>祈福烟花</span>
+      </button>
+      <button id="btn-postcard" class="icon-btn icon-btn-svg" title="丹青拓印 · 生成宋锦装裱博物馆藏画签 (快捷键 P)">
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3"><rect x="1.8" y="3" width="12.4" height="10" rx="1"/><path d="M3.5 11l3-3.2 2.4 2.5 2-2.2 2.6 2.9"/><circle cx="10.8" cy="6.2" r="1"/></svg>
+        <span>藏画签</span>
+      </button>
+      <button id="btn-style-mode" class="icon-btn active" title="一键切换双画风：工笔三渲二 / 纯3D雕塑 (快捷键 V)">工笔三渲二</button>
+      <button id="btn-history" class="icon-btn" title="展开或收起深度史料策展">史料</button>
+      <button id="btn-modal" class="icon-btn" title="浏览全部十大历史展馆">十景</button>
+      <button id="btn-pins" class="icon-btn active" title="显示或隐藏三维考据标注">考据</button>
+      <button id="btn-audio" class="icon-btn icon-btn-svg" title="开启或关闭古韵环境音效" aria-pressed="false">
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3"><path d="M6.8 11.8V3.6l6-1.4v8"/><circle cx="5" cy="11.8" r="1.7"/><circle cx="11.1" cy="10.2" r="1.7"/></svg>
+        <span class="btn-label-text">雅乐</span>
+      </button>
+      <button id="btn-drawer" class="icon-btn" title="画质、辉光、镜头与观景控制">光影</button>
+    </div>
+  </header>
+
+  <!-- V32.0 Floating Qinggong Trial Live Timer & Ring Progress Bar -->
+  <aside id="tp-trial-bar" class="tp-trial-bar hidden" aria-label="凌波踏云轻功试炼进度">
+    <span class="trial-lotus-dot" aria-hidden="true"></span>
+    <strong id="tp-trial-title">踏云试炼 · 飞跃汴河贯木虹桥</strong>
+    <span id="tp-trial-prog" class="trial-pill">金莲环 0/5</span>
+    <span id="tp-trial-time" class="trial-time">0.0s</span>
+    <button id="btn-tp-trial-stop" class="rudder-btn" type="button">结束</button>
+  </aside>
+
+  <!-- V30.0 First-Person Lantern Night Walk HUD -->
+  <aside id="nightwalk-hud" class="nightwalk-hud hidden" aria-label="掌灯漫步控制">
+    <div class="nw-info">
+      <span class="nw-dot" aria-hidden="true"></span>
+      <div>
+        <strong id="nw-place">汴京虹桥西岸长街</strong>
+        <small>WASD 行走 · 拖拽环视 · 点击地面步生金莲</small>
+      </div>
+    </div>
+    <div class="nw-actions">
+      <button id="btn-nw-sage" class="btn-plaque-sm" type="button">拜谒名士</button>
+      <button id="btn-nw-exit" class="rudder-btn" type="button">退出 (G)</button>
+    </div>
+  </aside>
+
+  <!-- V32.0 Third-Person Ranger Radar Minimap, Gale Dash, Qinggong Trial & Outfits HUD -->
+  <aside id="tp-hud" class="tp-hud hidden" aria-label="游侠漫游控制与舆图罗盘">
+    <div class="tp-radar-wrap">
+      <canvas id="tp-minimap" width="116" height="116"></canvas>
+      <span class="tp-north" aria-hidden="true">北</span>
+    </div>
+    <div class="tp-meta">
+      <div class="tp-head-row">
+        <div class="tp-place-wrap">
+          <span class="nw-dot" aria-hidden="true"></span>
+          <strong id="tp-place">汴京虹桥与两岸长街</strong>
+        </div>
+        <span id="tp-progress" class="tp-prog-pill">名士 0/1 · 遗珍 0/2 · 胜迹 0/7</span>
+      </div>
+      <small id="tp-status">WASD 移动 · Space 二段轻功 · Q 御风冲刺 · R 踏云试炼</small>
+      <div class="tp-actions">
+        <button id="btn-tp-jump" class="rudder-btn" type="button" title="单跳或二段凌波轻功">轻功 Space</button>
+        <button id="btn-tp-dash" class="rudder-btn" type="button" title="凌空御风冲刺 (快捷键 Q)">御风 Q</button>
+        <button id="btn-tp-trial" class="rudder-btn" type="button" title="开启本馆五重金莲环轻功试炼 (快捷键 R)">踏云试炼 R</button>
+        <button id="btn-tp-outfit" class="rudder-btn" type="button" title="切换四朝侠客霓裳（宋韵青衫/盛唐飞羽/大秦玄甲/明制飞鱼）">霓裳·青衫</button>
+        <button id="btn-tp-sprint" class="rudder-btn" type="button" title="切换常步/疾跑">疾跑</button>
+        <button id="btn-tp-fpv" class="rudder-btn" type="button" title="原地切换第一人称掌灯夜游">掌灯 G</button>
+        <button id="btn-tp-exit" class="rudder-btn" type="button" title="退出第三人称漫游">退出 T</button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- V31.0 Floating Proximity [E] Interaction Prompt -->
+  <button id="tp-interact-prompt" class="tp-interact-prompt hidden" type="button" aria-live="polite">
+    <span class="tp-key-badge">E</span>
+    <span class="tp-prompt-body">
+      <strong id="tp-prompt-title">拜谒名士 · 张择端</strong>
+      <small id="tp-prompt-sub">北宋翰林图画院待诏</small>
+    </span>
+  </button>
+
+  <!-- V32.0 Mobile & Tablet Virtual Thumbstick + 3x2 Touch Action Pad -->
+  <div id="mobile-controls" class="mobile-controls hidden" aria-label="移动端触控操作">
+    <div id="touch-stick-zone" class="touch-stick-zone" role="application" aria-label="移动摇杆">
+      <div class="touch-stick-base">
+        <div id="touch-stick-knob" class="touch-stick-knob"></div>
+      </div>
+      <span class="touch-stick-hint">拖动行走</span>
+    </div>
+    <div class="touch-actions" aria-label="触控动作按钮">
+      <button id="btn-touch-trial" class="touch-btn touch-btn-sm" type="button" aria-label="开启或结束踏云试炼">
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><circle cx="8" cy="8" r="5.5"/><circle cx="8" cy="8" r="2.2"/></svg>
+        <span>试炼</span>
+      </button>
+      <button id="btn-touch-sprint" class="touch-btn touch-btn-sm" type="button" aria-label="切换疾跑">
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M2 8h9M8 4l4 4-4 4M13.5 3.5v9"/></svg>
+        <span>疾跑</span>
+      </button>
+      <button id="btn-touch-switch" class="touch-btn touch-btn-sm" type="button" aria-label="切换第一或第三人称">
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M8 2a3.5 3.5 0 0 1 3.5 3.5c0 2-1.5 3.2-1.5 4.5H6c0-1.3-1.5-2.5-1.5-4.5A3.5 3.5 0 0 1 8 2ZM6 12.5h4M6.8 14.5h2.4"/></svg>
+        <span id="touch-switch-label">掌灯</span>
+      </button>
+      <button id="btn-touch-dash" class="touch-btn touch-btn-md" type="button" aria-label="御风冲刺">
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M2 5.5h8.5a2 2 0 1 0-1.8-2.8M1.5 9h11a1.8 1.8 0 1 1-1.5 2.8M3 12.2h6"/></svg>
+        <span>御风</span>
+      </button>
+      <button id="btn-touch-interact" class="touch-btn touch-btn-md" type="button" aria-label="近身互动">
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M8 1.8l1.6 3.6 3.9.4-3 2.6.9 3.8L8 10.2l-3.4 2 .9-3.8-3-2.6 3.9-.4L8 1.8Z"/></svg>
+        <span id="touch-interact-label">互动</span>
+      </button>
+      <button id="btn-touch-jump" class="touch-btn touch-btn-lg" type="button" aria-label="轻功跳跃">
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M8 13V4M3.5 8.5 8 4l4.5 4.5M3 2.5h10"/></svg>
+        <span>轻功跃</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- V28.0 River of Time Rudder & Dynamic Dock Card (Visible inside timeriver) -->
+  <section id="timeriver-hud" class="timeriver-hud" aria-label="时间长河舵盘与渡口导航">
+    <aside id="timeriver-dock-card" class="dock-portal-card">
+      <div class="dock-card-head">
+        <div id="dock-card-seal" class="dock-seal">秦</div>
+        <div class="dock-card-meta">
+          <span id="dock-card-year" class="dock-year">公元前 221 年 · 大秦帝国</span>
+          <strong id="dock-card-title" class="dock-title">秦扫六合 · 兵马俑与咸阳宫</strong>
+        </div>
+        <span id="dock-card-relic-prog" class="dock-relic-badge">遗珍 0/2</span>
+      </div>
+      <p id="dock-card-headline" class="dock-headline">书同文车同轨 · 物勒工名军工标准化</p>
+      <p id="dock-card-world" class="dock-world">世界同期：迦太基名将汉尼拔翻越阿尔卑斯山，罗马共和国正酣战第二次布匿战争；阿基米德刚完成杠杆与浮力定律。</p>
+      <div class="dock-card-actions">
+        <span class="dock-hint">滚轮 / W·S 摇橹航行，或点击水面岛屿直航</span>
+        <div class="dock-enter-btns">
+          <button id="btn-dock-ranger" class="rudder-btn dock-ranger-btn" type="button" title="化身青衫游侠第三人称登岸漫游">游侠漫游</button>
+          <button id="btn-dock-enter" class="btn-plaque-sm" type="button">登岸入卷 →</button>
+        </div>
+      </div>
+    </aside>
+
+    <div class="river-rudder">
+      <div class="rudder-top">
+        <span id="timeriver-year-label" class="rudder-year">公元前 221 年 · 大秦帝国</span>
+        <div class="rudder-btns">
+          <button id="btn-river-back" class="rudder-btn" type="button" title="溯流回望上一朝代">← 溯流</button>
+          <button id="btn-river-auto" class="rudder-btn" type="button" title="自动泛舟巡游时间长河">自动泛舟</button>
+          <button id="btn-river-fwd" class="rudder-btn" type="button" title="顺流驶向下一朝代">顺流 →</button>
+        </div>
+      </div>
+      <input id="timeriver-slider" class="river-slider" type="range" min="0" max="1000" value="33" aria-label="时间长河年份滑块" />
+      <div id="timeriver-ticks" class="river-ticks"></div>
+    </div>
+  </section>
+
+  <!-- V28.0 In-Hall Relic Compass (Visible inside the 10 Dynasty Halls) -->
+  <aside id="relic-compass" class="relic-compass hidden" aria-label="寻珍罗盘">
+    <div class="compass-head">
+      <span class="compass-title">
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3"><circle cx="8" cy="8" r="5.8"/><path d="M10.4 5.6 9 9l-3.4 1.4L7 7l3.4-1.4Z"/></svg>
+        寻珍罗盘
+      </span>
+      <span id="compass-progress" class="compass-prog">0/2</span>
+    </div>
+    <div id="compass-list" class="compass-list"></div>
+  </aside>
+
+  <!-- Left 5-Tab Scholarly History Drawer -->
+  <aside id="history-drawer" class="history-drawer closed">
+    <div class="hist-head">
+      <div>
+        <h2 id="hist-title">华夏时间长河</h2>
+        <div id="hist-era" class="hist-era">公元前 221 — 1759</div>
+      </div>
+      <button id="btn-close-hist" class="close-btn" aria-label="关闭">×</button>
+    </div>
+    <div id="hist-tabs" class="hist-tabs hist-tabs-5">
+      <button class="hist-tab active" data-tab="overview">历史纵览</button>
+      <button class="hist-tab" data-tab="craft">营造工艺</button>
+      <button class="hist-tab" data-tab="classics">古籍原典</button>
+      <button class="hist-tab" data-tab="synchrony">时空知微</button>
+      <button class="hist-tab" data-tab="artifacts">馆藏看点</button>
+    </div>
+    <div id="hist-body" class="hist-body"></div>
+  </aside>
+
+  <!-- 10-Hall Directory Modal -->
+  <section id="museum-modal" class="museum-modal hidden" aria-label="十景展馆总览">
+    <div class="modal-panel">
+      <div class="modal-head">
+        <div>
+          <h2>华夏历史三维数字博物馆 <span>V32.0 九州踏云 · 轻功试炼 · 毕昇活字 · 四朝霓裳 · 触控漫游 · 鲁班榫卯</span></h2>
+        </div>
+        <button id="btn-close-modal" class="close-btn" aria-label="关闭">×</button>
+      </div>
+      <div class="timeline-bar">
+        <span>序卷·时间长河</span><span class="timeline-sep">→</span>
+        <span>大秦（前221年）</span><span class="timeline-sep">→</span>
+        <span>西汉（前138年）</span><span class="timeline-sep">→</span>
+        <span>隋唐（634–756年）</span><span class="timeline-sep">→</span>
+        <span>两宋（1089–1115年）</span><span class="timeline-sep">→</span>
+        <span>大明（1405–1420年）</span><span class="timeline-sep">→</span>
+        <span>盛清（1759年）</span>
+      </div>
+      <div id="hall-grid" class="hall-grid"></div>
+    </div>
+  </section>
+
+  <!-- V30.0 Relic 360° Inspection Studio & Craft Quiz Modal -->
+  <section id="relic-modal" class="museum-modal hidden" aria-label="遗珍360度鉴宝与考工雅试">
+    <div class="relic-panel relic-panel-dual">
+      <button id="btn-close-relic" class="close-btn relic-close" aria-label="关闭">×</button>
+      <div class="relic-studio-col">
+        <div class="relic-studio-frame">
+          <div id="relic-studio-host" class="relic-studio-host"></div>
+          <div id="relic-macro-hotspots" class="relic-macro-hotspots">
+            <button type="button" class="macro-dot active" data-spot="shape">形制玄机</button>
+            <button type="button" class="macro-dot" data-spot="detail">工艺微痕</button>
+          </div>
+        </div>
+        <div class="relic-studio-bar">
+          <div id="relic-studio-modes" class="dock-group">
+            <button type="button" class="pill-btn studio-mode-btn active" data-mode="normal">博物原貌</button>
+            <button type="button" class="pill-btn studio-mode-btn" data-mode="wire">金石线描</button>
+            <button type="button" class="pill-btn studio-mode-btn" data-mode="macro">微距考工</button>
+          </div>
+          <button id="btn-relic-spin" class="rudder-btn active" type="button">自动慢旋</button>
+        </div>
+        <p id="relic-studio-caption" class="relic-studio-caption">拖拽 360° 自由端详器物 · 滚轮微距缩放</p>
+      </div>
+
+      <div class="relic-info-col">
+        <div class="relic-panel-head">
+          <div>
+            <span class="relic-tag">镇馆遗珍 · 360° 格物鉴宝</span>
+            <h2 id="relic-modal-title">文物名称</h2>
+            <div class="relic-submeta">
+              <span id="relic-modal-era">年代</span>
+              <span>·</span>
+              <span id="relic-modal-collection">馆藏来源</span>
+            </div>
+          </div>
+          <div id="relic-modal-stamp" class="relic-stamp" aria-hidden="true">
+            <span>考工</span><span>通达</span>
+          </div>
+        </div>
+
+        <div class="relic-secret-box">
+          <div class="relic-section-k">格物黑科技 · 历史揭秘</div>
+          <p id="relic-modal-secret"></p>
+        </div>
+
+        <div class="relic-quiz-box">
+          <div class="relic-section-k">考工博物雅试（答对即可加盖朱文印章入谱）</div>
+          <h3 id="relic-quiz-question"></h3>
+          <div id="relic-quiz-options" class="relic-quiz-options"></div>
+          <p id="relic-quiz-explain" class="quiz-explain hidden"></p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- V32.0 《华夏十朝拾遗印谱》 Passport, Sages, Trials & Outfits & 5-Question Challenge Modal -->
+  <section id="passport-modal" class="museum-modal hidden" aria-label="华夏十朝拾遗印谱">
+    <div class="modal-panel passport-panel">
+      <div class="modal-head">
+        <div class="passport-head-left">
+          <div id="passport-rank-seal" class="rank-seal">学</div>
+          <div>
+            <h2>《华夏十朝拾遗印谱》 · <span id="passport-rank-title">游方学子</span></h2>
+            <p id="passport-rank-desc" class="passport-rank-desc">初入华夏时间长河，待开启拾遗考工之旅</p>
+          </div>
+        </div>
+        <button id="btn-close-passport" class="close-btn" aria-label="关闭">×</button>
+      </div>
+
+      <div class="passport-bar-wrap">
+        <div class="passport-bar-track"><div id="passport-progress-bar" class="passport-bar-fill"></div></div>
+        <span id="passport-stat" class="passport-stat">已拾遗 0/20 · 考工通达 0/20</span>
+      </div>
+
+      <div id="passport-tabs" class="passport-tabs">
+        <button class="pass-tab active" data-ptab="codex" type="button">十朝遗珍图鉴（20件）</button>
+        <button class="pass-tab" data-ptab="sages" type="button">十朝名士知音谱（10位）</button>
+        <button class="pass-tab" data-ptab="trials" type="button">十朝踏云与百工谱</button>
+        <button class="pass-tab" data-ptab="challenge" type="button">博物雅试 · 五题连答</button>
+      </div>
+
+      <div id="passport-body" class="passport-body"></div>
+    </div>
+  </section>
+
+  <!-- V30.0 «鲁班天工 · 宋式斗拱榫卯拼装与八级抗震工坊» Modal -->
+  <section id="dougong-modal" class="museum-modal hidden" aria-label="鲁班天工斗拱榫卯工坊">
+    <div class="modal-panel dougong-panel">
+      <div class="modal-head">
+        <div>
+          <h2>鲁班天工 · 宋式斗拱榫卯拼装工坊 <span>六步无钉咬合实操 · 八级烈度抗震台摩擦阻尼实测</span></h2>
+        </div>
+        <button id="btn-close-dougong" class="close-btn" aria-label="关闭">×</button>
+      </div>
+      <div class="dougong-layout">
+        <div class="dougong-stage-col">
+          <div id="dougong-stage-host" class="dougong-stage-host"></div>
+          <div id="dougong-quake-readout" class="dougong-readout">抗震监测：待完成全部 6 步拼装后可启动模拟</div>
+        </div>
+        <div class="dougong-side-col">
+          <p id="dougong-status" class="v29-sub">请按由下至上受力顺序，从「栌斗（柱头坐斗）」开始亲手拼合。</p>
+          <div id="dougong-parts-list" class="dougong-parts-list"></div>
+          <div class="dougong-actions">
+            <button id="btn-dougong-ghost" class="rudder-btn active" type="button">虚影指引 · 开</button>
+            <button id="btn-dougong-demo" class="rudder-btn" type="button">一键示范拼合</button>
+            <button id="btn-dougong-reset" class="rudder-btn" type="button">拆散重拼</button>
+          </div>
+          <button id="btn-dougong-quake" class="btn-plaque-sm v29-wide-btn" type="button" disabled>八级强震抗震台实测</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- V32.0 «毕昇活字 · 宋代胶泥活字排印与宋刻书叶工坊» Modal -->
+  <section id="printing-modal" class="museum-modal hidden" aria-label="毕昇活字排印工坊">
+    <div class="modal-panel printing-panel">
+      <div class="modal-head">
+        <div>
+          <h2>毕昇活字 · 宋代胶泥活字排印工坊 <span>《梦溪笔谈》庆历活板法 · 反字阳文排盘 · 松烟刷墨 · 澄心堂宣纸拓印</span></h2>
+        </div>
+        <button id="btn-close-printing" class="close-btn" aria-label="关闭">×</button>
+      </div>
+      <div class="printing-layout">
+        <div class="printing-left">
+          <div id="printing-editions" class="printing-editions"></div>
+          <div id="printing-stage-host" class="printing-stage-host"></div>
+          <p id="printing-status" class="v29-sub">第一步 · 检字排盘：请从下方字架点选胶泥反字填入铁范金框。</p>
+          <div id="printing-cabinet" class="printing-cabinet"></div>
+          <div class="printing-actions">
+            <button id="btn-printing-autoset" class="rudder-btn" type="button">一键排字</button>
+            <button id="btn-printing-ink" class="rudder-btn" type="button" disabled>挥毫刷墨</button>
+            <button id="btn-printing-press" class="btn-plaque-sm" type="button" disabled>覆纸拓印</button>
+            <button id="btn-printing-reset" class="rudder-btn" type="button">重排本卷</button>
+          </div>
+        </div>
+        <div class="printing-right">
+          <div class="printing-leaf-wrap">
+            <canvas id="printing-leaf-canvas" width="440" height="580"></canvas>
+          </div>
+          <div class="printing-seal-row">
+            <label for="printing-seal-input">朱文藏书印</label>
+            <input id="printing-seal-input" class="v29-input" type="text" maxlength="4" value="华夏藏印" placeholder="输入四字篆印" />
+          </div>
+          <button id="btn-printing-download" class="btn-plaque-sm v29-wide-btn" type="button" disabled>保存宋刻线装书叶 PNG</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- V30.0 «古今对话 · 十朝名士奇遇» Modal -->
+  <section id="sage-modal" class="museum-modal hidden" aria-label="古今名士对话">
+    <div class="relic-panel sage-panel">
+      <button id="btn-close-sage" class="close-btn relic-close" aria-label="关闭">×</button>
+      <div class="relic-panel-head">
+        <div class="passport-head-left">
+          <div id="sage-modal-seal" class="rank-seal">端</div>
+          <div>
+            <span class="relic-tag">掌灯奇遇 · 古今对话</span>
+            <h2 id="sage-modal-name">名士</h2>
+            <p id="sage-modal-title" class="passport-rank-desc">头衔</p>
+          </div>
+        </div>
+        <div id="sage-modal-stamp" class="relic-stamp" aria-hidden="true">
+          <span>名士</span><span>知音</span>
+        </div>
+      </div>
+      <div class="relic-secret-box">
+        <p id="sage-modal-greeting"></p>
+      </div>
+      <div class="relic-quiz-box">
+        <div class="relic-section-k">匠心对谈（择一言以应之，可获赠名士知音印）</div>
+        <h3 id="sage-modal-question"></h3>
+        <div id="sage-modal-choices" class="relic-quiz-options"></div>
+        <p id="sage-modal-reply" class="quiz-explain hidden"></p>
+      </div>
+    </div>
+  </section>
+
+  <!-- V29.0 «营造天工 · 古建三维拆解透视台» Floating Control Panel -->
+  <aside id="explode-panel" class="v29-panel hidden" aria-label="营造天工古建拆解透视">
+    <div class="v29-panel-head">
+      <div>
+        <span class="v29-kicker">营造法式 · 大木作剖视</span>
+        <h3>营造天工 · 三维拆解</h3>
+      </div>
+      <button id="btn-close-explode" class="close-btn" aria-label="关闭">×</button>
+    </div>
+    <p id="explode-hall-name" class="v29-sub">五层古建榫卯实时分层升空透视</p>
+    <div class="v29-slider-row">
+      <div class="control-label"><span>拆解分离幅度</span><strong id="explode-val">0%</strong></div>
+      <input id="explode-slider" type="range" min="0" max="100" value="0" />
+    </div>
+    <div class="v29-btn-row">
+      <button id="btn-explode-toggle" class="btn-plaque-sm" type="button">一键拆解</button>
+      <button id="btn-explode-cam" class="rudder-btn" type="button">最佳剖视机位</button>
+    </div>
+    <div id="explode-tier-list" class="explode-tier-list">
+      <button type="button" class="explode-tier-chip" data-tier="roof">五·飞檐瓦顶</button>
+      <button type="button" class="explode-tier-chip active" data-tier="truss">四·抬梁梁架</button>
+      <button type="button" class="explode-tier-chip" data-tier="dougong">三·斗拱抗震</button>
+      <button type="button" class="explode-tier-chip" data-tier="columns">二·侧脚柱网</button>
+      <button type="button" class="explode-tier-chip" data-tier="plinth">一·须弥柱础</button>
+    </div>
+    <div class="explode-note-card">
+      <strong id="explode-note-title">第四层 · 抬梁式大木梁架</strong>
+      <p id="explode-note-desc">隐藏于琉璃金顶腔体内的核心承重骨骼：四椽栿大梁、蜀柱、平梁、鎏金驼峰与叉手层层叠抬。</p>
+    </div>
+    <button id="btn-explode-to-dougong" class="rudder-btn v29-wide-btn" type="button" style="margin-top:9px;">亲手拼装斗拱榫卯工坊 →</button>
+  </aside>
+
+  <!-- V29.0 «万象祈福 · 3D 孔明灯与火树银花» Floating Control Panel -->
+  <aside id="blessing-panel" class="v29-panel hidden" aria-label="万象祈福孔明灯与烟花">
+    <div class="v29-panel-head">
+      <div>
+        <span class="v29-kicker">元夕盛典 · 祈福奇观</span>
+        <h3>天灯放飞 · 火树银花</h3>
+      </div>
+      <button id="btn-close-blessing" class="close-btn" aria-label="关闭">×</button>
+    </div>
+    <p class="v29-sub">择四字吉语燃灯祈福，或燃放北宋宫廷鎏金礼花照亮水天</p>
+    <div id="blessing-presets" class="wish-presets"></div>
+    <input id="blessing-input" class="v29-input" type="text" maxlength="8" value="海晏河清" placeholder="输入祈福吉语（最多8字）" />
+    <div class="v29-btn-col">
+      <button id="btn-release-lantern" class="rudder-btn v29-wide-btn" type="button">放飞六盏书法祈福天灯</button>
+      <button id="btn-launch-firework" class="rudder-btn v29-wide-btn" type="button">燃放六簇火树银花礼花</button>
+      <button id="btn-grand-celebration" class="btn-plaque-sm v29-wide-btn" type="button">夜宴盛典 · 天灯烟花齐放</button>
+    </div>
+    <p id="blessing-status" class="v29-status">支持全部 11 处三维场景实时升空与水面映照</p>
+  </aside>
+
+  <!-- V29.0 «礼乐中华 · 曾侯乙双层青铜编钟演奏台» Bottom Interactive Drawer -->
+  <section id="bianzhong-drawer" class="bianzhong-drawer hidden" aria-label="青铜编钟互动演奏台">
+    <div class="bz-head">
+      <div class="bz-title-wrap">
+        <span class="v29-kicker">礼乐中华 · 曾侯乙合瓦双音</span>
+        <h3>青铜编钟互动演奏台</h3>
+      </div>
+      <div class="bz-controls">
+        <select id="bz-melody-select" class="bz-select" aria-label="选择古曲"></select>
+        <button id="bz-mode-free" class="rudder-btn" type="button">自由击钟</button>
+        <button id="bz-mode-follow" class="rudder-btn active" type="button">指尖跟奏</button>
+        <button id="bz-auto-play" class="btn-plaque-sm bz-auto-btn" type="button">自动雅奏</button>
+        <button id="btn-close-bianzhong" class="close-btn" aria-label="关闭">×</button>
+      </div>
+    </div>
+    <div class="bz-beam" aria-hidden="true"></div>
+    <div id="bianzhong-rack" class="bianzhong-rack"></div>
+    <div class="bz-footer">
+      <div id="bz-score-rail" class="bz-score-rail"></div>
+      <span id="bz-status" class="bz-status">跟奏提示：请按金色光晕依次击钟，奏毕自动绽放盛世烟花</span>
+    </div>
+  </section>
+
+  <!-- V29.0 «丹青拓印 · 宋锦装裱博物馆藏画签» Preview & Export Modal -->
+  <section id="postcard-modal" class="museum-modal hidden" aria-label="丹青藏画签导出">
+    <div class="modal-panel postcard-panel">
+      <div class="modal-head">
+        <div>
+          <h2>丹青拓印 · 宋锦装裱藏画签 <span>1600×960 高清离线合成 · 附诗词题跋与朱文篆印</span></h2>
+        </div>
+        <button id="btn-close-postcard" class="close-btn" aria-label="关闭">×</button>
+      </div>
+      <div class="postcard-preview-wrap">
+        <canvas id="postcard-canvas" width="1600" height="960"></canvas>
+      </div>
+      <div class="postcard-toolbar">
+        <div class="dock-group" id="postcard-theme-group">
+          <button type="button" class="pill-btn active" data-theme="xuan">宣纸金镶玉</button>
+          <button type="button" class="pill-btn" data-theme="obsidian">玄金紫檀装</button>
+        </div>
+        <input id="postcard-wish-input" class="v29-input postcard-wish" type="text" maxlength="16" value="海晏河清 · 岁岁安澜" placeholder="题写观展落款吉语" />
+        <button id="btn-download-postcard" class="btn-plaque-sm" type="button">保存高清藏画签 PNG</button>
+      </div>
+      <p id="postcard-status" class="v29-status">已拓印当前三维实景</p>
+    </div>
+  </section>
+
+  <!-- Spatial Annotation Info Card -->
+  <aside id="info-card" class="info-card hidden">
+    <div class="info-card-top">
+      <h3 id="info-title">考据说明</h3>
+      <button id="btn-close-info" class="close-btn" aria-label="关闭">×</button>
+    </div>
+    <p id="info-desc"></p>
+  </aside>
+
+  <!-- Right Atmosphere, Camera & Post-Processing Controls -->
+  <aside id="side-drawer" class="side-drawer closed">
+    <div class="drawer-header">
+      <h3>画质、画风与镜头调控</h3>
+      <button id="btn-close-drawer" class="close-btn" aria-label="关闭">×</button>
+    </div>
+    <div class="drawer-quick-cam">
+      <button id="btn-dolly" class="rudder-btn" type="button" title="电影级滑动变焦 (快捷键 C)">滑动变焦 (C)</button>
+      <button id="btn-tour" class="rudder-btn" type="button" title="开启或暂停电影巡航">电影巡航</button>
+      <button id="btn-cinema" class="rudder-btn" type="button" title="纯净观景模式 (快捷键 H)">纯净观景 (H)</button>
+    </div>
+    <div class="control-row">
+      <div class="control-label"><span>工笔墨线与宣纸质感</span><span id="val-ink">100%</span></div>
+      <input id="slider-ink" type="range" min="0" max="150" value="100" />
+    </div>
+    <div class="control-row">
+      <div class="control-label"><span>电影辉光强度 (UnrealBloom)</span><span id="val-bloom">65%</span></div>
+      <input id="slider-bloom" type="range" min="0" max="150" value="65" />
+    </div>
+    <div class="control-row">
+      <div class="control-label"><span>接触阴影遮蔽 (GTAO)</span><span id="val-ao">75%</span></div>
+      <input id="slider-ao" type="range" min="0" max="150" value="75" />
+    </div>
+    <div class="control-row">
+      <div class="control-label"><span>空气透视与雾气</span><span id="val-fog">100%</span></div>
+      <input id="slider-fog" type="range" min="15" max="200" value="100" />
+    </div>
+    <div class="control-row">
+      <div class="control-label"><span>动态与水流速度</span><span id="val-speed">1.0x</span></div>
+      <input id="slider-speed" type="range" min="0" max="25" value="10" />
+    </div>
+    <div class="control-row">
+      <div class="control-label"><span>灯火暖光强度</span><span id="val-lantern">100%</span></div>
+      <input id="slider-lantern" type="range" min="0" max="200" value="100" />
+    </div>
+    <div class="upgrade-note">
+      <strong>V32.0 九州踏云 · 百工入画终极典藏版：</strong><br/>
+      • <strong>凌波踏云 · 十朝轻功试炼 (R) 与御风冲刺 (Q)</strong>：十大展馆各设五重金莲踏云环路线，支持二段轻功与御风冲刺、雷达金环实时指引及金银铜印排行<br/>
+      • <strong>毕昇活字排印工坊 (K)</strong>：三维铁范松脂字盘检字排盘（反字阳文）、松烟刷墨、澄心堂宣纸覆拓揭卷，实时生成宋刻乌丝栏线装书叶与自定义朱文篆印 PNG<br/>
+      • <strong>霓裳羽衣 · 四朝侠客换装</strong>：宋韵青衫、盛唐飞羽、大秦玄甲、明制飞鱼四朝甲衣即时切换，移动端平板双指缩放与 3×2 触控键完整适配<br/>
+      • <strong>游侠漫游 (T) · 掌灯 (G) · 鲁班榫卯 (M) · 营造拆解 (X) · 青铜编钟 (B) · 天灯烟花 (F) · 藏画签 (P)</strong>
+    </div>
+  </aside>
+
+  <!-- Bottom Hall Strip & Camera/Style/Weather Dock -->
+  <footer class="hud-bottom">
+    <nav id="hall-strip" class="hall-strip" aria-label="展馆快捷切换"></nav>
+    <div class="dock-bar">
+      <div class="dock-group" id="style-group">
+        <button class="pill-btn active" data-style="gongbi">工笔三渲二</button>
+        <button class="pill-btn" data-style="sculpture">纯3D雕塑</button>
+      </div>
+      <div class="dock-divider"></div>
+      <div class="dock-group" id="camera-group"></div>
+      <div class="dock-divider"></div>
+      <div class="dock-group" id="time-group">
+        <button class="pill-btn" data-time="rain_night">雨夜流光</button>
+        <button class="pill-btn" data-time="mist">青绿晨雾</button>
+        <button class="pill-btn" data-time="noon">晴昼朗日</button>
+        <button class="pill-btn" data-time="dusk">暮色华灯</button>
+        <button class="pill-btn" data-time="night">灯火夜宴</button>
+      </div>
+    </div>
+  </footer>
+
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>
