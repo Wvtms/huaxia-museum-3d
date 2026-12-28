@@ -2451,3 +2451,200 @@ body.mode-explore .nightwalk-hud {
   .hud-dropdown { max-width: calc(100vw - 24px); }
 }
 
+/* ============================================================
+   V34.0 «云水破镜 · 灵犀踏浪精进版» CRUISE RAIL, VEIL & PLAQUE
+   ============================================================ */
+
+/* Interactive 10-stop Time River cruise bar */
+body.mode-explore.explore-river .explore-river-bar {
+  width: min(500px, calc(100vw - 32px));
+  pointer-events: auto;
+}
+body.mode-explore.explore-river .er-meta,
+body.mode-explore.explore-river .er-track,
+body.mode-explore.explore-river .er-hint {
+  pointer-events: none;
+}
+.er-stops {
+  display: grid;
+  grid-template-columns: repeat(10, 1fr);
+  gap: 4px;
+  margin-top: 2px;
+}
+.er-stop-btn {
+  height: 24px;
+  padding: 2px 0;
+  border-radius: 6px;
+  border: 1px solid rgba(232, 194, 126, 0.25);
+  background: rgba(255, 240, 200, 0.06);
+  color: rgba(248, 224, 174, 0.78);
+  font-family: var(--font-serif);
+  font-size: 11px;
+  line-height: 1;
+  cursor: pointer;
+  transition: background 0.16s ease, border-color 0.16s ease, color 0.16s ease, box-shadow 0.16s ease;
+}
+.er-stop-btn:hover {
+  background: rgba(232, 194, 126, 0.22);
+  border-color: rgba(252, 224, 152, 0.68);
+  color: #fff5dd;
+}
+.er-stop-btn.active {
+  background: linear-gradient(145deg, rgba(168, 48, 30, 0.88), rgba(98, 24, 18, 0.92));
+  border-color: #ffe396;
+  color: #fff6e0;
+}
+.er-stop-btn.dockable {
+  border-color: #62f2e0;
+  box-shadow: 0 0 10px rgba(98, 242, 224, 0.45);
+}
+
+/* Keep explore-river dock prompt above taller cruise bar on desktop */
+body.mode-explore.explore-river #tp-interact-prompt {
+  bottom: calc(126px + env(safe-area-inset-bottom));
+}
+
+/* Portal Water-Mirror Dissolve-Out Transition Veil */
+.portal-veil {
+  position: fixed;
+  inset: 0;
+  z-index: 95;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  pointer-events: none;
+  opacity: 0;
+  background:
+    radial-gradient(circle at center, rgba(98, 242, 224, 0.34) 0%, rgba(16, 36, 42, 0.72) 48%, rgba(5, 7, 12, 0.92) 100%);
+}
+.portal-veil-ring {
+  width: 120px;
+  height: 120px;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 226, 152, 0.85);
+  box-shadow: 0 0 36px rgba(98, 242, 224, 0.55), inset 0 0 24px rgba(98, 242, 224, 0.35);
+  transform: scale(0.5);
+  opacity: 0;
+}
+.portal-veil-label {
+  font-family: var(--font-serif);
+  font-size: 16px;
+  letter-spacing: 0.22em;
+  color: #fff3d2;
+  text-shadow: 0 2px 14px rgba(0, 0, 0, 0.82);
+}
+.portal-veil.active {
+  animation: portalVeilFade 0.56s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+.portal-veil.active .portal-veil-ring {
+  animation: portalRingExpand 0.56s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+@keyframes portalVeilFade {
+  0% { opacity: 0.88; }
+  35% { opacity: 0.62; }
+  100% { opacity: 0; }
+}
+@keyframes portalRingExpand {
+  0% { transform: scale(0.5); opacity: 0.92; }
+  100% { transform: scale(2.8); opacity: 0; }
+}
+
+/* Calligraphic Arrival Plaque when docking into a Dynasty Hall */
+.arrival-plaque {
+  position: fixed;
+  top: max(18px, env(safe-area-inset-top));
+  left: 50%;
+  transform: translate(-50%, -12px);
+  opacity: 0;
+  pointer-events: none;
+  z-index: 48;
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  padding: 9px 18px 9px 10px;
+  border-radius: 12px;
+  background: linear-gradient(155deg, rgba(18, 13, 11, 0.95), rgba(9, 12, 19, 0.94));
+  border: 1px solid rgba(248, 214, 138, 0.72);
+  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.62);
+  backdrop-filter: blur(12px);
+  max-width: min(440px, calc(100vw - 32px));
+  transition: opacity 0.38s ease, transform 0.38s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.arrival-plaque.visible {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+.arrival-seal {
+  width: 34px;
+  height: 34px;
+  flex-shrink: 0;
+  border-radius: 6px;
+  display: grid;
+  place-items: center;
+  background: linear-gradient(145deg, #b83022, #761910);
+  border: 1px solid rgba(250, 218, 146, 0.72);
+  font-family: var(--font-serif);
+  font-size: 17px;
+  font-weight: 700;
+  color: #fff3da;
+}
+.arrival-body {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.arrival-era {
+  font-size: 10.5px;
+  letter-spacing: 0.12em;
+  color: #76e8c8;
+}
+.arrival-title {
+  font-family: var(--font-serif);
+  font-size: 14px;
+  color: #ffefc8;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.arrival-hint {
+  font-size: 10px;
+  color: rgba(240, 224, 192, 0.72);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+@media (max-width: 1024px) {
+  .arrival-plaque { max-width: calc(100vw - 32px); }
+  body.mode-explore.explore-river .explore-river-bar {
+    width: min(400px, calc(100vw - 260px));
+  }
+  body.mode-explore.explore-river #tp-interact-prompt {
+    bottom: calc(134px + env(safe-area-inset-bottom));
+  }
+}
+
+@media (max-width: 720px) {
+  .er-stops { gap: 2px; }
+  .er-stop-btn { font-size: 10px; height: 22px; border-radius: 5px; }
+  body.mode-explore.explore-river .explore-river-bar {
+    top: max(62px, env(safe-area-inset-top));
+    bottom: auto;
+    width: calc(100vw - 28px);
+    padding: 8px 10px;
+  }
+  body.mode-explore.explore-river #tp-interact-prompt {
+    bottom: calc(146px + env(safe-area-inset-bottom));
+  }
+  .arrival-plaque {
+    top: max(64px, env(safe-area-inset-top));
+    padding: 7px 12px 7px 8px;
+    max-width: calc(100vw - 24px);
+  }
+  .arrival-title { font-size: 12.5px; }
+}
+
+

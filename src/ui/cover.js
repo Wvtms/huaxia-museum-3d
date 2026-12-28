@@ -234,6 +234,7 @@ export function createCoverController(app) {
   function showCover() {
     if (isVisible) return;
     if (typeof app.closeFloatingPanels === 'function') app.closeFloatingPanels();
+    if (typeof app.dismissTransitions === 'function') app.dismissTransitions();
     isVisible = true;
     reelStartMs = performance.now();
     updatePreviewInfo(app.getCurrentHallIndex());
@@ -375,7 +376,7 @@ export function createCoverController(app) {
   startFxLoop();
 
   return {
-    markReady(msg = '实时三维引擎就绪 · 双境归一 · V33.0') {
+    markReady(msg = '实时三维引擎就绪 · 云水破镜与灵犀踏浪 · V34.0') {
       if (statusDot) statusDot.classList.add('ready');
       if (statusText) statusText.textContent = msg;
       if (enterExploreBtn) enterExploreBtn.classList.add('ready');

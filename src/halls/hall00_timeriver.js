@@ -564,14 +564,16 @@ export function buildHallTimeRiver(ctx, root) {
   wakeRing.position.y = 0.14;
   boat.add(wakeRing);
   root.add(boat);
-  // 11th light: glowing boat prow light reflecting in the shader river
-  registerLantern(root, 0, 3.8, 92, 1.6, 28, 0xffbf58);
+  // 11th light: glowing boat prow light dynamically tracking boat position & reflecting in the shader river
+  const prowLight = registerLantern(root, 0, 3.8, 92, 1.6, 28, 0xffbf58);
 
   // 8. Controller API exposed on ctx.timeRiverController
   let currentU = 0.070;
   let targetU = 0.070;
   let autoSail = false;
   let lastNotifiedIdx = -1;
+  let sailActivity = 0; // 0 (idle) .. 1.5 (boost)
+  let oarPhase = 0;
   const boatPos = new THREE.Vector3();
 
   function getNearestStopIdx(u) {
@@ -592,11 +594,24 @@ export function buildHallTimeRiver(ctx, root) {
     // createSongBoat front faces +Z in local space
     boat.rotation.y = Math.atan2(tmpTan.x, tmpTan.z);
     boat.rotation.z = Math.sin(elapsed * 1.15) * 0.025;
-    boat.rotation.x = Math.cos(elapsed * 0.95) * 0.015;
-    // Gentle twin rowing oar stroke
-    const rowAng = Math.sin(elapsed * 2.25) * 0.28;
-    oarL.rotation.y = rowAng;
-    oarR.rotation.y = -rowAng;
+    boat.rotation.x = Math.cos(elapsed * 0.95) * 0.015 - sailActivity * 0.028;
+
+    // Move prow lantern light & shader river reflection along with the boat!
+    const lx = tmpPt.x + tmpTan.x * 4.8;
+    const ly = 3.55;
+    const lz = tmpPt.z + tmpTan.z * 4.8;
+    prowLight.position.set(lx, ly, lz);
+    const rIdx = prowLight.userData ? prowLight.userData.reflectIdx : undefined;
+    if (Number.isInteger(rIdx) && ctx.reflectLightPos && ctx.reflectLightPos[rIdx]) {
+      ctx.reflectLightPos[rIdx].set(lx, ly, lz, 1.0);
+    }
+
+    // Dynamic twin rowing oar stroke (gentle idle sway -> brisk sweep when sailing/boosting)
+    const amp = 0.22 + Math.min(1.2, sailActivity) * 0.24;
+    const rowAng = Math.sin(oarPhase) * amp;
+    const dipAng = Math.cos(oarPhase) * (0.04 + Math.min(1.2, sailActivity) * 0.08);
+    oarL.rotation.set(dipAng, rowAng, 0);
+    oarR.rotation.set(dipAng, -rowAng, 0);
 
     const nearIdx = getNearestStopIdx(u);
     stopNodes.forEach((n, i) => {
@@ -624,7 +639,12 @@ export function buildHallTimeRiver(ctx, root) {
       targetU += dt * 0.022;
       if (targetU > 0.945) targetU = 0.05;
     }
-    currentU += (targetU - currentU) * Math.min(1, dt * 4.5 + 0.02);
+    const deltaU = targetU - currentU;
+    const autoAct = Math.min(1.2, Math.abs(deltaU) * 24);
+    sailActivity = Math.max(sailActivity * Math.exp(-dt * 5.0), autoAct);
+    oarPhase += dt * (1.85 + sailActivity * 4.6);
+
+    currentU += deltaU * Math.min(1, dt * 4.5 + 0.02);
     applyBoatPose(currentU, elapsed, false);
 
     // Update flowing golden-jade starlight motes
@@ -670,12 +690,14 @@ export function buildHallTimeRiver(ctx, root) {
     ring2.rotation.y = 0.78;
     ring3.rotation.x = elapsed * 0.26;
     ring3.rotation.z = -0.35;
-    wakeRing.scale.setScalar(1.0 + Math.sin(elapsed * 2.2) * 0.08);
+    wakeRing.scale.setScalar(1.0 + Math.sin(elapsed * 2.2) * 0.08 + sailActivity * 0.12);
+    wakeMat.opacity = 0.26 + Math.min(0.32, sailActivity * 0.24);
   });
 
   ctx.timeRiverController = {
     getU: () => currentU,
     getTargetU: () => targetU,
+    setSailActivity: (act) => { sailActivity = Math.max(sailActivity, Number(act) || 0); },
     setU: (u, immediate = false) => {
       const clamped = Math.min(0.95, Math.max(0.04, Number(u) || 0.07));
       targetU = clamped;
@@ -711,6 +733,7 @@ export function buildHallTimeRiver(ctx, root) {
     portalHits: stopNodes.map((n) => n.hitMesh),
     boatPos,
     boat,
+    prowLight,
     riverCurve,
     getBoatForward: (out = new THREE.Vector3()) => riverCurve.getTangentAt(Math.min(0.999, Math.max(0.001, currentU)), out).normalize()
   };

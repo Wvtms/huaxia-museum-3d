@@ -414,15 +414,40 @@ export function createNightWalkController(app, ctx, scene, camera) {
     projectBadges(cam) {
       if (!sagesLayer) return;
       const hidden = document.body.classList.contains('cover-active') || document.body.classList.contains('cinema-mode');
-      sagesLayer.style.display = hidden ? 'none' : 'block';
+      if (sagesLayer._hidden !== hidden) {
+        sagesLayer._hidden = hidden;
+        sagesLayer.style.display = hidden ? 'none' : 'block';
+      }
       if (hidden || !currentSageEntry || !sageBadgeEl) return;
 
+      const w = window.innerWidth, h = window.innerHeight;
+      const isExplore = document.body.classList.contains('mode-explore');
       projVec.copy(currentSageEntry.anchor).project(cam);
-      const vis = projVec.z > -1 && projVec.z < 1 && projVec.x > -1.02 && projVec.x < 1.02 && projVec.y > -1.02 && projVec.y < 1.02;
-      sageBadgeEl.style.display = vis ? 'inline-flex' : 'none';
+      let vis = projVec.z > -1 && projVec.z < 1 && projVec.x > -1.02 && projVec.x < 1.02 && projVec.y > -1.02 && projVec.y < 1.02;
+      let sx = 0, sy = 0, op = 1;
       if (vis) {
-        sageBadgeEl.style.left = `${(projVec.x * 0.5 + 0.5) * window.innerWidth}px`;
-        sageBadgeEl.style.top = `${(-projVec.y * 0.5 + 0.5) * window.innerHeight}px`;
+        sx = Math.round((projVec.x * 0.5 + 0.5) * w * 2) * 0.5;
+        sy = Math.round((-projVec.y * 0.5 + 0.5) * h * 2) * 0.5;
+        if (isExplore) {
+          const refPos = (app.thirdPerson && app.thirdPerson.isActive && app.thirdPerson.isActive())
+            ? app.thirdPerson.getVectorPos()
+            : cam.position;
+          const d = refPos.distanceTo(currentSageEntry.anchor);
+          if (d > 28 || (sx > w - 175 && sy < 72) || (sx < 285 && sy < 112)) {
+            vis = false;
+          } else if (d > 18) {
+            op = Math.round(((28 - d) / 10) * 20) / 20;
+          }
+        }
+      }
+      if (sageBadgeEl._vis !== vis) {
+        sageBadgeEl._vis = vis;
+        sageBadgeEl.style.display = vis ? 'inline-flex' : 'none';
+      }
+      if (vis) {
+        if (sageBadgeEl._lx !== sx) { sageBadgeEl._lx = sx; sageBadgeEl.style.left = `${sx}px`; }
+        if (sageBadgeEl._ly !== sy) { sageBadgeEl._ly = sy; sageBadgeEl.style.top = `${sy}px`; }
+        if (sageBadgeEl._op !== op) { sageBadgeEl._op = op; sageBadgeEl.style.opacity = String(op); }
       }
     },
 

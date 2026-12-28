@@ -4,7 +4,7 @@ cd "$(dirname "$0")"
 PORT=8765
 LAN_IP=$(python3 -c "import socket; s=socket.socket(socket.AF_INET,socket.SOCK_DGRAM); s.connect(('8.8.8.8',80)); print(s.getsockname()[0]); s.close()" 2>/dev/null || echo "")
 echo "======================================================="
-echo "  华夏历史三维数字博物馆 V33.0 双境归一 · 时间长河无缝入画版"
+echo "  华夏历史三维数字博物馆 V34.0 云水破镜 · 灵犀踏浪精进版"
 echo "  本机访问: http://127.0.0.1:${PORT}/index.html"
 if [ -n "$LAN_IP" ]; then
   echo "  平板/手机同Wi-Fi访问: http://${LAN_IP}:${PORT}/index.html"

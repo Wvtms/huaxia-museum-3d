@@ -36,13 +36,17 @@ import { createRiverSailController } from './engine/riverSail3d.js';
 import { createModeManager } from './engine/modeManager.js';
 
 // ============================================================
-// RENDERER, SCENE, COMPOSER & V33.0 DUAL-STYLE PBR PIPELINE
+// RENDERER, SCENE, COMPOSER & V34.0 DUAL-STYLE PBR PIPELINE
 // (Route B: Gongbi 3D-to-2D Ink | Route A: Pure 3D Museum Sculpture PBR)
 // ============================================================
 const container = document.getElementById('canvas-container');
 const scene = new THREE.Scene();
+const isCompactOrTouchDevice = ((navigator.maxTouchPoints || 0) > 0)
+  || !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches)
+  || window.innerWidth <= 1024;
+const maxDeviceDpr = isCompactOrTouchDevice ? 1.5 : 2.0;
 const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true, powerPreference: 'high-performance' });
-renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, maxDeviceDpr));
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -53,7 +57,7 @@ container.appendChild(renderer.domElement);
 
 const camera = new THREE.PerspectiveCamera(44, window.innerWidth / window.innerHeight, 0.25, 760);
 
-// V21.0 Dual-Style Post-Processing Pipeline:
+// V34.0 Dual-Style Post-Processing Pipeline (Zero per-frame scene-tree traversal in GTAO):
 // Render -> GTAO -> Bloom -> ACES Output -> GongbiInkPass (Route B) -> SMAA
 const composer = new EffectComposer(renderer);
 composer.addPass(new RenderPass(scene, camera));
@@ -78,7 +82,7 @@ gtaoPass.updatePdMaterial({
   rings: 2,
   samples: 8
 });
-// Exclude transparent sprites, sky dome, snow/rain particles, sun-shaft quads & HD-2D planes from GTAO depth pass
+// Exclude pre-indexed transparent sprites, sky dome, particles, sun-shafts & HD-2D cards from GTAO depth pass
 const _origGtaoRender = gtaoPass.render.bind(gtaoPass);
 gtaoPass.render = function (...args) {
   const hidden = [];
@@ -89,35 +93,31 @@ gtaoPass.render = function (...args) {
   hideObj(rainSystem.mesh);
   if (typeof celebration !== 'undefined' && celebration) hideObj(celebration.group);
   if (typeof qinggongTrial !== 'undefined' && qinggongTrial) hideObj(qinggongTrial.group);
-  if (typeof worldPortals !== 'undefined' && worldPortals && worldPortals.group && worldPortals.group.visible) {
-    worldPortals.group.traverse((o) => {
-      if (o.visible && (o.isSprite || (o.isMesh && o.material && o.material.transparent && o.material.depthWrite === false))) {
-        o.visible = false;
-        hidden.push(o);
-      }
-    });
-  }
   if (typeof nightWalk !== 'undefined' && nightWalk && nightWalk.handGroup) hideObj(nightWalk.handGroup);
+  if (typeof worldPortals !== 'undefined' && worldPortals && worldPortals.group && worldPortals.group.visible) {
+    const wpEx = worldPortals.getGtaoExcludes ? worldPortals.getGtaoExcludes() : null;
+    if (wpEx) {
+      for (let i = 0; i < wpEx.length; i++) hideObj(wpEx[i]);
+    }
+  }
   if (typeof thirdPerson !== 'undefined' && thirdPerson && thirdPerson.group && thirdPerson.group.visible) {
-    thirdPerson.group.traverse((o) => {
-      if (o.visible && (o.isSprite || o.isPoints || (o.isMesh && o.material && o.material.transparent && o.material.depthWrite === false))) {
-        o.visible = false;
-        hidden.push(o);
-      }
-    });
+    const tpEx = thirdPerson.getGtaoExcludes ? thirdPerson.getGtaoExcludes() : null;
+    if (tpEx) {
+      for (let i = 0; i < tpEx.length; i++) hideObj(tpEx[i]);
+    }
   }
-  ctx.sunShaftMeshes.forEach(hideObj);
-  ctx.activeMistSprites.forEach((m) => hideObj(m.sprite));
-  ctx.activeGlowSprites.forEach((g) => hideObj(g.sprite));
-  ctx.activeHD2DCards.forEach(hideObj);
-  if (activeWorldGroup) {
-    activeWorldGroup.traverse((o) => {
-      if (o.visible && (o.isSprite || o.isPoints || (o.isMesh && o.material && o.material.transparent && o.material.depthWrite === false))) {
-        o.visible = false;
-        hidden.push(o);
-      }
-    });
+  if (typeof riverSail !== 'undefined' && riverSail && riverSail.isActive && riverSail.isActive()) {
+    const rsEx = riverSail.getGtaoExcludes ? riverSail.getGtaoExcludes() : null;
+    if (rsEx) {
+      for (let i = 0; i < rsEx.length; i++) hideObj(rsEx[i]);
+    }
   }
+  const exList = ctx.gtaoExcludeMeshes;
+  for (let i = 0; i < exList.length; i++) hideObj(exList[i]);
+  for (let i = 0; i < ctx.sunShaftMeshes.length; i++) hideObj(ctx.sunShaftMeshes[i]);
+  for (let i = 0; i < ctx.activeMistSprites.length; i++) hideObj(ctx.activeMistSprites[i].sprite);
+  for (let i = 0; i < ctx.activeGlowSprites.length; i++) hideObj(ctx.activeGlowSprites[i].sprite);
+  for (let i = 0; i < ctx.activeHD2DCards.length; i++) hideObj(ctx.activeHD2DCards[i]);
   try {
     return _origGtaoRender(...args);
   } finally {
@@ -147,7 +147,7 @@ const smaaPass = new SMAAPass(
 );
 composer.addPass(smaaPass);
 
-// 3-Point + Hemisphere Cinema Lighting Rig
+// 3-Point + Hemisphere Cinema Lighting Rig (Device-adaptive 4096 desktop / 2048 mobile-tablet shadow map)
 const ambientLight = new THREE.AmbientLight(0x3b5278, 0.42);
 scene.add(ambientLight);
 const hemiLight = new THREE.HemisphereLight(0x486996, 0x3a2518, 0.56);
@@ -155,7 +155,8 @@ scene.add(hemiLight);
 const sunLight = new THREE.DirectionalLight(0xffdfba, 1.35);
 sunLight.position.set(42, 54, 44);
 sunLight.castShadow = true;
-sunLight.shadow.mapSize.set(4096, 4096);
+const shadowMapRes = isCompactOrTouchDevice ? 2048 : 4096;
+sunLight.shadow.mapSize.set(shadowMapRes, shadowMapRes);
 sunLight.shadow.camera.left = -78; sunLight.shadow.camera.right = 78;
 sunLight.shadow.camera.top = 78; sunLight.shadow.camera.bottom = -78;
 sunLight.shadow.near = 4; sunLight.shadow.camera.far = 260;
@@ -215,13 +216,13 @@ const skyReadyPromise = Promise.all(
 const pbrReadyPromise = loadRealPBRTextures(MAT, gpuCaps.maxAnisotropy, (done, total) => {
   pbrLoadedCount = done;
   if (typeof cover !== 'undefined' && cover && !assetsAllReady) {
-    cover.markReady(`典藏贴图 ${done}/${total} · V33.0`);
+    cover.markReady(`典藏贴图 ${done}/${total} · V34.0`);
   }
 });
 const assetsReadyPromise = Promise.all([skyReadyPromise, pbrReadyPromise]).then(() => {
   assetsAllReady = true;
   if (typeof cover !== 'undefined' && cover) {
-    cover.markReady('实时三维引擎就绪 · 双境归一 · V33.0');
+    cover.markReady('实时三维引擎就绪 · 云水破镜与灵犀踏浪 · V34.0');
   }
   return { skyLoadedCount, pbrLoadedCount };
 });
@@ -242,6 +243,7 @@ const ctx = {
   activeGlowSprites: [],
   activeHD2DCards: [],
   activeSculpture3Ds: [],
+  gtaoExcludeMeshes: [],
   reflectLightPos,
   reflectLightCol,
   reflectLightCount: 0,
@@ -252,9 +254,11 @@ const ctx = {
     pl.position.set(x, y, z); parent.add(pl);
     ctx.activeLanternLights.push({ light: pl, base: intensity * 1.35 });
     if (ctx.reflectLightCount < MAX_REFLECT_LIGHTS) {
+      const idx = ctx.reflectLightCount;
+      pl.userData.reflectIdx = idx;
       const c = new THREE.Color(col);
-      reflectLightPos[ctx.reflectLightCount].set(x, y, z, 1.0);
-      reflectLightCol[ctx.reflectLightCount].set(c.r, c.g, c.b, Math.min(2.2, 0.85 + intensity * 0.35));
+      reflectLightPos[idx].set(x, y, z, 1.0);
+      reflectLightCol[idx].set(c.r, c.g, c.b, Math.min(2.2, 0.85 + intensity * 0.35));
       ctx.reflectLightCount++;
     }
     return pl;
@@ -417,27 +421,93 @@ const pointerNdc = new THREE.Vector2();
 const projVec = new THREE.Vector3();
 const hd2dWorldPos = new THREE.Vector3();
 
+function isGtaoExcludedObject(o) {
+  if (!o) return false;
+  if (o.isSprite || o.isPoints) return true;
+  if (o.isMesh && o.material) {
+    if (Array.isArray(o.material)) {
+      return o.material.some((m) => m && m.transparent && m.depthWrite === false);
+    }
+    return !!(o.material.transparent && o.material.depthWrite === false);
+  }
+  return false;
+}
+
 function projectOverlays() {
   const w = window.innerWidth, h = window.innerHeight;
-  pinElements.forEach((p) => {
+  const isExplore = !!(typeof modeManager !== 'undefined' && modeManager && modeManager.isExplore());
+  const curHall = HALL_CATALOG[currentHallIndex];
+  const isRiver = !curHall || curHall.id === 'timeriver';
+  const refPos = (isExplore && typeof thirdPerson !== 'undefined' && thirdPerson && thirdPerson.isActive())
+    ? thirdPerson.getVectorPos()
+    : camera.position;
+  const portalPos = (isExplore && !isRiver && typeof worldPortals !== 'undefined' && worldPortals && worldPortals.getPortalPosition)
+    ? worldPortals.getPortalPosition()
+    : null;
+
+  for (let i = 0; i < pinElements.length; i++) {
+    const p = pinElements[i];
     projVec.copy(p.pos).project(camera);
-    const vis = projVec.z > -1 && projVec.z < 1;
-    p.el.style.display = vis ? 'inline-flex' : 'none';
+    let vis = projVec.z > -1 && projVec.z < 1 && projVec.x > -1.04 && projVec.x < 1.04 && projVec.y > -1.04 && projVec.y < 1.04;
+    let sx = 0, sy = 0, op = 1;
     if (vis) {
-      p.el.style.left = `${(projVec.x * 0.5 + 0.5) * w}px`;
-      p.el.style.top = `${(-projVec.y * 0.5 + 0.5) * h}px`;
+      sx = Math.round((projVec.x * 0.5 + 0.5) * w * 2) * 0.5;
+      sy = Math.round((-projVec.y * 0.5 + 0.5) * h * 2) * 0.5;
+      if (isExplore) {
+        const d = refPos.distanceTo(p.pos);
+        const maxD = isRiver ? 92 : 20.5;
+        const fadeD = isRiver ? 62 : 12.5;
+        // Keep top-right FAB, top-left radar, and GLSL return portal water-mirror completely clear of floating tags
+        const nearPortal = !!(portalPos && Math.hypot(p.pos.x - portalPos.x, p.pos.z - portalPos.z) < 5.6);
+        const hitsHudCorner = (sx > w - 180 && sy < 74) || (!isRiver && sx < 292 && sy < 116);
+        if (d > maxD || nearPortal || hitsHudCorner) {
+          vis = false;
+        } else if (d > fadeD) {
+          op = Math.max(0.08, Math.round(((maxD - d) / (maxD - fadeD)) * 20) / 20);
+        }
+      }
     }
-  });
-  activeRelicBadges.forEach((b) => {
+    if (p._vis !== vis) {
+      p._vis = vis;
+      p.el.style.display = vis ? 'inline-flex' : 'none';
+    }
+    if (vis) {
+      if (p._lx !== sx) { p._lx = sx; p.el.style.left = `${sx}px`; }
+      if (p._ly !== sy) { p._ly = sy; p.el.style.top = `${sy}px`; }
+      if (p._op !== op) { p._op = op; p.el.style.opacity = String(op); }
+    }
+  }
+
+  for (let i = 0; i < activeRelicBadges.length; i++) {
+    const b = activeRelicBadges[i];
     projVec.copy(b.entry.worldAnchor).project(camera);
-    const vis = projVec.z > -1 && projVec.z < 1 && projVec.x > -1.05 && projVec.x < 1.05 && projVec.y > -1.05 && projVec.y < 1.05;
-    b.el.style.display = vis ? 'inline-flex' : 'none';
+    let vis = projVec.z > -1 && projVec.z < 1 && projVec.x > -1.05 && projVec.x < 1.05 && projVec.y > -1.05 && projVec.y < 1.05;
+    let sx = 0, sy = 0, op = 1;
     if (vis) {
-      b.el.style.left = `${(projVec.x * 0.5 + 0.5) * w}px`;
-      b.el.style.top = `${(-projVec.y * 0.5 + 0.5) * h}px`;
+      sx = Math.round((projVec.x * 0.5 + 0.5) * w * 2) * 0.5;
+      sy = Math.round((-projVec.y * 0.5 + 0.5) * h * 2) * 0.5;
+      if (isExplore) {
+        const d = refPos.distanceTo(b.entry.worldAnchor);
+        const hitsHudCorner = (sx > w - 180 && sy < 74) || (sx < 292 && sy < 116);
+        if (d > 28 || hitsHudCorner) {
+          vis = false;
+        } else if (d > 18) {
+          op = Math.max(0.12, Math.round(((28 - d) / 10) * 20) / 20);
+        }
+      }
     }
-  });
-  if (typeof gameplay !== 'undefined' && gameplay) {
+    if (b._vis !== vis) {
+      b._vis = vis;
+      b.el.style.display = vis ? 'inline-flex' : 'none';
+    }
+    if (vis) {
+      if (b._lx !== sx) { b._lx = sx; b.el.style.left = `${sx}px`; }
+      if (b._ly !== sy) { b._ly = sy; b.el.style.top = `${sy}px`; }
+      if (b._op !== op) { b._op = op; b.el.style.opacity = String(op); }
+    }
+  }
+
+  if (!isExplore && typeof gameplay !== 'undefined' && gameplay) {
     gameplay.updateCompassDistances(orbit.target);
   }
   if (typeof explode !== 'undefined' && explode) {
@@ -469,6 +539,11 @@ const app = {
   setPaused: (v) => { paused = !!v; },
   waitAssetsReady: () => assetsReadyPromise,
   getAssetStatus: () => ({ ready: assetsAllReady, skyLoaded: skyLoadedCount, pbrLoaded: pbrLoadedCount }),
+  getPerfProfile: () => ({
+    dpr: renderer.getPixelRatio(),
+    shadowMapSize: sunLight.shadow.mapSize.x,
+    gtaoExcludedCount: ctx.gtaoExcludeMeshes.length
+  }),
   renderFrame: () => {
     updateCamera();
     if (currentStyleMode === 'gongbi') {
@@ -529,6 +604,7 @@ const app = {
     ctx.waterShaders.length = 0; ctx.wetStreetShaders.length = 0; ctx.sunShaftMeshes.length = 0;
     ctx.activeLanternLights.length = 0; ctx.activeUpdaters.length = 0; ctx.activeMistSprites.length = 0;
     ctx.activeGlowSprites.length = 0; ctx.activeHD2DCards.length = 0; ctx.activeSculpture3Ds.length = 0;
+    ctx.gtaoExcludeMeshes.length = 0;
     ctx.timeRiverController = null;
     ctx.reflectLightCount = 0;
     for (let i = 0; i < MAX_REFLECT_LIGHTS; i++) {
@@ -568,9 +644,22 @@ const app = {
       modeManager.syncBodyClasses();
     }
     scene.add(activeWorldGroup);
+    const seenExclude = new Set([
+      ...ctx.sunShaftMeshes,
+      ...ctx.activeMistSprites.map((m) => m.sprite),
+      ...ctx.activeGlowSprites.map((g) => g.sprite)
+    ]);
     activeWorldGroup.traverse((o) => {
-      if (o.userData && o.userData.isHD2DCard) ctx.activeHD2DCards.push(o);
+      if (o.userData && o.userData.isHD2DCard) {
+        ctx.activeHD2DCards.push(o);
+        seenExclude.add(o);
+        return;
+      }
       if (o.userData && o.userData.isSculpture3D) ctx.activeSculpture3Ds.push(o);
+      if (isGtaoExcludedObject(o) && !seenExclude.has(o)) {
+        seenExclude.add(o);
+        ctx.gtaoExcludeMeshes.push(o);
+      }
     });
     if (typeof explode !== 'undefined' && explode) {
       explode.onHallLoaded(activeWorldGroup, hall);
@@ -658,6 +747,7 @@ app.enterMuseumMode = (hid) => modeManager.enterMuseumMode(hid);
 app.enterHallFromRiver = (hid) => modeManager.enterHallFromRiver(hid);
 app.returnToExploreRiver = (hid) => modeManager.returnToExploreRiver(hid);
 app.toggleExploreMenu = (f) => modeManager.toggleExploreMenu(f);
+app.dismissTransitions = () => modeManager.dismissTransitions();
 
 const worldPortals = createWorldPortalsController(app, ctx, scene);
 app.worldPortals = worldPortals;
@@ -883,10 +973,10 @@ window.addEventListener('resize', () => {
   smaaPass.setSize(pw, ph);
 });
 
-// Boot First Hall: V33.0 Playable 3D River of Time 2.0 Prologue in warm luminous Dusk
+// Boot First Hall: V34.0 Playable 3D River of Time 2.0 Prologue in warm luminous Dusk
 app.loadHall(0);
 applyAtmosphere('dusk');
-if (assetsAllReady) cover.markReady('实时三维引擎就绪 · 双境归一 · V33.0');
+if (assetsAllReady) cover.markReady('实时三维引擎就绪 · 云水破镜与灵犀踏浪 · V34.0');
 
 const clock = new THREE.Clock();
 

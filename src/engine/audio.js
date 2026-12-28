@@ -449,6 +449,72 @@ export function createAudioEngine() {
         }
       } catch (e) { /* ignore */ }
     },
+    playFootstep(isSprint = false) {
+      if (manualMuted || !isPlaying) return;
+      try {
+        if (!ensureContext() || !audioCtx) return;
+        const t0 = audioCtx.currentTime;
+        // Subtle bluestone / timber heel-toe tap (non-fatiguing low gain)
+        const osc = audioCtx.createOscillator();
+        const g = audioCtx.createGain();
+        osc.type = 'triangle';
+        const baseF = (isSprint ? 156 : 128) + (Math.random() - 0.5) * 22;
+        osc.frequency.setValueAtTime(baseF * 1.35, t0);
+        osc.frequency.exponentialRampToValueAtTime(baseF * 0.58, t0 + 0.055);
+        g.gain.setValueAtTime(0.0001, t0);
+        g.gain.exponentialRampToValueAtTime(isSprint ? 0.032 : 0.020, t0 + 0.005);
+        g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.070);
+        osc.connect(g); g.connect(audioCtx.destination);
+        osc.start(t0); osc.stop(t0 + 0.075);
+      } catch (e) { /* ignore */ }
+    },
+    playOarStroke(isBoost = false) {
+      if (manualMuted || !isPlaying) return;
+      try {
+        if (!ensureContext() || !audioCtx) return;
+        const t0 = audioCtx.currentTime;
+        const dur = isBoost ? 0.30 : 0.38;
+        const len = Math.max(1, Math.floor(audioCtx.sampleRate * dur));
+        const buf = audioCtx.createBuffer(1, len, audioCtx.sampleRate);
+        const d = buf.getChannelData(0);
+        for (let i = 0; i < len; i++) {
+          const env = Math.sin((i / len) * Math.PI);
+          d[i] = (Math.random() * 2 - 1) * env * env;
+        }
+        const src = audioCtx.createBufferSource();
+        src.buffer = buf;
+        const bp = audioCtx.createBiquadFilter();
+        bp.type = 'bandpass';
+        bp.frequency.setValueAtTime(isBoost ? 640 : 480, t0);
+        bp.frequency.exponentialRampToValueAtTime(280, t0 + dur);
+        bp.Q.value = 1.25;
+        const g = audioCtx.createGain();
+        g.gain.setValueAtTime(isBoost ? 0.042 : 0.026, t0);
+        src.connect(bp); bp.connect(g); g.connect(audioCtx.destination);
+        src.start(t0); src.stop(t0 + dur + 0.02);
+      } catch (e) { /* ignore */ }
+    },
+    playPortalTransition(toHall = true) {
+      if (manualMuted) return;
+      try {
+        if (!ensureContext() || !audioCtx) return;
+        const t0 = audioCtx.currentTime;
+        const chord = toHall ? [392.0, 523.25, 659.25, 783.99] : [659.25, 523.25, 392.0, 587.33];
+        chord.forEach((f, idx) => {
+          const osc = audioCtx.createOscillator();
+          const g = audioCtx.createGain();
+          osc.type = 'sine';
+          const st = t0 + idx * 0.065;
+          osc.frequency.setValueAtTime(f, st);
+          osc.frequency.exponentialRampToValueAtTime(f * (toHall ? 1.015 : 0.988), st + 0.85);
+          g.gain.setValueAtTime(0.0001, st);
+          g.gain.exponentialRampToValueAtTime(0.045, st + 0.025);
+          g.gain.exponentialRampToValueAtTime(0.0001, st + 0.95);
+          osc.connect(g); g.connect(audioCtx.destination);
+          osc.start(st); osc.stop(st + 1.0);
+        });
+      } catch (e) { /* ignore */ }
+    },
     isPlaying: () => isPlaying
   };
 }

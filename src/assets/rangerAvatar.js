@@ -440,6 +440,7 @@ export function createRangerAvatar(ctx) {
     root,
     yawGroup,
     lanternLight,
+    lanternHalo,
     disc,
     animate,
     triggerSpin() { spinT = 0.5; },

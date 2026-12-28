@@ -1,7 +1,7 @@
 @echo off
 setlocal enabledelayedexpansion
 chcp 65001 >nul 2>&1
-title 华夏历史三维数字博物馆 V33.0 - 本地启动器
+title 华夏历史三维数字博物馆 V34.0 - 本地启动器
 cd /d "%~dp0"
 
 if not exist "index.html" (
@@ -25,7 +25,7 @@ if not errorlevel 1 (
 
 set "URL=http://127.0.0.1:!PORT!/index.html"
 echo ========================================================
-echo   华夏历史三维数字博物馆 V33.0 · 双境归一 · 时间长河无缝入画版
+echo   华夏历史三维数字博物馆 V34.0 · 云水破镜 · 灵犀踏浪精进版
 echo   本机访问地址: !URL!
 echo   平板/手机同Wi-Fi访问: 用 ipconfig 查看 IPv4 后打开 http://电脑IP:!PORT!/index.html
 echo   提示: 浏览期间请保持本窗口开启，关闭窗口即停止服务

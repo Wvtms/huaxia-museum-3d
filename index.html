@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>华夏历史三维数字博物馆 V33.0 · 双境归一 · 时间长河无缝入画版</title>
+  <title>华夏历史三维数字博物馆 V34.0 · 云水破镜 · 灵犀踏浪精进版</title>
   <link rel="icon" href="data:," />
   <link rel="stylesheet" href="./styles/museum.css" />
   <script type="importmap">
@@ -64,8 +64,8 @@
             <rect x="17" y="17.5" width="10" height="7" stroke="#fff3db" stroke-width="1.25"/>
           </svg>
           <div class="cover-kicker">
-            <span class="kicker-en">IMMERSIVE HERITAGE · V33.0</span>
-            <span class="kicker-cn">双境归一 · 时间长河泛舟渡口 · 极简沉浸入画</span>
+            <span class="kicker-en">IMMERSIVE HERITAGE · V34.0</span>
+            <span class="kicker-cn">云水破镜 · 灵犀踏浪 · 时间长河泛舟渡口</span>
           </div>
         </div>
 
@@ -258,14 +258,29 @@
     </div>
   </aside>
 
-  <!-- V33.0 Minimalist Time-River Progress Strip (Zero buttons, only visible in explore-river) -->
+  <!-- V34.0 Minimalist Time-River Progress Strip & 10-Stop Cruise Rail (only visible in explore-river) -->
   <aside id="explore-river-bar" class="explore-river-bar hidden" aria-label="时间长河航行进度">
     <div class="er-meta">
       <strong id="er-dynasty">大秦帝国 · 秦扫六合</strong>
       <span id="er-year">公元前 221 年</span>
     </div>
     <div class="er-track"><div id="er-progress-fill" class="er-fill"></div></div>
-    <small class="er-hint">拖动摇杆 / W·S 泛舟 · 靠近渡口按 E 或点「登岸」入画</small>
+    <div id="er-stops" class="er-stops" role="navigation" aria-label="十朝时间渡口快捷航标"></div>
+    <small class="er-hint">拖动摇杆 / W·S 泛舟 · 点击朝代印标直航 · 靠岸按 E 或点「登岸」入画</small>
+  </aside>
+
+  <!-- V34.0 Portal Water-Mirror Transition Veil & Arrival Calligraphic Plaque -->
+  <div id="portal-veil" class="portal-veil" aria-hidden="true">
+    <div class="portal-veil-ring"></div>
+    <span id="portal-veil-label" class="portal-veil-label">渡口启封 · 入画中</span>
+  </div>
+  <aside id="arrival-plaque" class="arrival-plaque" aria-live="polite" aria-hidden="true">
+    <span id="arrival-seal" class="arrival-seal">宋</span>
+    <div class="arrival-body">
+      <span id="arrival-era" class="arrival-era">北宋 · 汴京</span>
+      <strong id="arrival-title" class="arrival-title">卷一 · 北宋《清明上河图》全卷</strong>
+      <small id="arrival-hint" class="arrival-hint">漫步寻访名士遗珍 · 转身水镜渡口门可重返长河</small>
+    </div>
   </aside>
 
   <!-- V33.0 Streamlined Museum Mode Top HUD (17 buttons grouped into 6 clean controls) -->
@@ -517,7 +532,7 @@
     <div class="modal-panel">
       <div class="modal-head">
         <div>
-          <h2>华夏历史三维数字博物馆 <span>V33.0 双境归一 · 时间长河泛舟渡口 · 极简游侠入画 · 百工工坊 · 鲁班榫卯 · 毕昇活字</span></h2>
+          <h2>华夏历史三维数字博物馆 <span>V34.0 云水破镜 · 灵犀踏浪 · 十朝快捷航标 · 水镜转场 · 雷达指引 · 鲁班榫卯</span></h2>
         </div>
         <button id="btn-close-modal" class="close-btn" aria-label="关闭">×</button>
       </div>
@@ -855,10 +870,11 @@
       <input id="slider-lantern" type="range" min="0" max="200" value="100" />
     </div>
     <div class="upgrade-note">
-      <strong>V33.0 双境归一 · 时间长河无缝入画版：</strong><br/>
+      <strong>V34.0 云水破镜 · 灵犀踏浪精进版：</strong><br/>
       • <strong>开卷双境二选一</strong>：封面直接选择「游侠入画（第三人称游览）」或「博物策展（博物馆模式）」<br/>
       • <strong>时间长河泛舟枢纽 + 馆内时空渡口门</strong>：游览模式驾驭太乙画舫往返十朝，每馆设定制 GLSL 水镜渡口门与实景百工/试炼光柱<br/>
       • <strong>极简视野与精简顶栏</strong>：游览模式彻底清空顶底按钮栏（仅留角落「行囊·菜单」），博物馆模式顶栏 17 钮精简为 6 颗清爽控件<br/>
+      • <strong>V34.0 性能与视听精进</strong>：GTAO 预索引零遍历 · 平板/手机自适应 DPR 与阴影 · 泛舟动态尾浪与随行船灯 · 十朝印标直航 · 水镜转场与入画铭牌 · 雷达边缘罗盘指引 · 脚步与拨水音效<br/>
       • <strong>完整保留</strong>：踏云试炼 (R) · 御风冲刺 (Q) · 毕昇活字 (K) · 鲁班榫卯 (M) · 营造拆解 (X) · 青铜编钟 (B) · 祈福烟花 (F) · 藏画签 (P)
     </div>
   </aside>

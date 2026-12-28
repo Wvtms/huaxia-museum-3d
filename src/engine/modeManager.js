@@ -11,6 +11,58 @@
 
 export function createModeManager(app) {
   let appMode = 'museum'; // 'explore' | 'museum'
+  let veilTimer = null;
+  let arrivalTimer = null;
+
+  function triggerPortalVeil(labelText = '渡口启封 · 入画中') {
+    const el = document.getElementById('portal-veil');
+    const lbl = document.getElementById('portal-veil-label');
+    if (lbl) lbl.textContent = labelText;
+    if (!el) return;
+    if (veilTimer) { clearTimeout(veilTimer); veilTimer = null; }
+    el.classList.remove('active');
+    void el.offsetWidth;
+    el.classList.add('active');
+    veilTimer = setTimeout(() => {
+      el.classList.remove('active');
+      veilTimer = null;
+    }, 560);
+  }
+
+  function hideArrivalPlaque() {
+    if (arrivalTimer) { clearTimeout(arrivalTimer); arrivalTimer = null; }
+    const el = document.getElementById('arrival-plaque');
+    if (el) {
+      el.classList.remove('visible');
+      el.setAttribute('aria-hidden', 'true');
+    }
+  }
+
+  function showArrivalPlaque(hall) {
+    const el = document.getElementById('arrival-plaque');
+    if (!el || !hall || hall.id === 'timeriver') return;
+    if (arrivalTimer) { clearTimeout(arrivalTimer); arrivalTimer = null; }
+    const seal = document.getElementById('arrival-seal');
+    const era = document.getElementById('arrival-era');
+    const title = document.getElementById('arrival-title');
+    const hint = document.getElementById('arrival-hint');
+    if (seal) seal.textContent = hall.seal || '华';
+    if (era) era.textContent = hall.era || '';
+    if (title) title.textContent = hall.title || hall.shortName || '';
+    if (hint) hint.textContent = '漫步寻访名士遗珍 · 转身水镜渡口门可重返长河';
+    el.setAttribute('aria-hidden', 'false');
+    el.classList.add('visible');
+    arrivalTimer = setTimeout(() => {
+      hideArrivalPlaque();
+    }, 3600);
+  }
+
+  function dismissTransitions() {
+    if (veilTimer) { clearTimeout(veilTimer); veilTimer = null; }
+    const veil = document.getElementById('portal-veil');
+    if (veil) veil.classList.remove('active');
+    hideArrivalPlaque();
+  }
 
   function syncBodyClasses() {
     const hall = app.getCurrentHall && app.getCurrentHall();
@@ -50,6 +102,7 @@ export function createModeManager(app) {
   function enterExploreMode(targetHallId = 'timeriver') {
     appMode = 'explore';
     closeExploreMenu();
+    hideArrivalPlaque();
     if (typeof app.closeFloatingPanels === 'function') app.closeFloatingPanels();
     if (app.nightWalk && app.nightWalk.isActive && app.nightWalk.isActive()) {
       app.nightWalk.setActive(false);
@@ -96,8 +149,10 @@ export function createModeManager(app) {
       app.thirdPerson.setActive(true);
     }
     syncBodyClasses();
+    const h = app.getCurrentHall && app.getCurrentHall();
+    triggerPortalVeil(`登岸入画 · ${h ? h.shortName : hallId}`);
+    showArrivalPlaque(h);
     if (app.thirdPerson && app.thirdPerson.notifyStatus) {
-      const h = app.getCurrentHall && app.getCurrentHall();
       app.thirdPerson.notifyStatus(`已登岸入画 · ${h ? h.shortName : hallId}（转身渡口门可重返长河）`, 3.2);
     }
     if (app.mobileControls && app.mobileControls.syncUI) app.mobileControls.syncUI();
@@ -109,6 +164,7 @@ export function createModeManager(app) {
   function returnToExploreRiver(fromHallId) {
     appMode = 'explore';
     closeExploreMenu();
+    hideArrivalPlaque();
     if (app.qinggongTrial && app.qinggongTrial.isRunning && app.qinggongTrial.isRunning()) {
       app.qinggongTrial.stopTrial();
     }
@@ -127,6 +183,7 @@ export function createModeManager(app) {
       app.riverSail.setActive(true);
     }
     syncBodyClasses();
+    triggerPortalVeil('重返时间长河 · 太乙画舫启碇');
     if (app.mobileControls && app.mobileControls.syncUI) app.mobileControls.syncUI();
   }
 
@@ -136,6 +193,7 @@ export function createModeManager(app) {
   function enterMuseumMode(targetHallId = null) {
     appMode = 'museum';
     closeExploreMenu();
+    hideArrivalPlaque();
     if (app.qinggongTrial && app.qinggongTrial.isRunning && app.qinggongTrial.isRunning()) {
       app.qinggongTrial.stopTrial();
     }
@@ -165,6 +223,10 @@ export function createModeManager(app) {
     enterHallFromRiver,
     returnToExploreRiver,
     toggleExploreMenu,
-    closeExploreMenu
+    closeExploreMenu,
+    triggerPortalVeil,
+    showArrivalPlaque,
+    hideArrivalPlaque,
+    dismissTransitions
   };
 }

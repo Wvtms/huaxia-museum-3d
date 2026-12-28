@@ -42,6 +42,35 @@ export function createRiverSailController(app, ctx, scene, camera) {
   prowAvatar.root.scale.setScalar(1.08);
   prowAvatar.root.visible = false;
 
+  // V34.0 World-space expanding golden stern wake ring pool
+  const wakeGroup = new THREE.Group();
+  wakeGroup.name = 'v34-river-stern-wakes';
+  wakeGroup.visible = false;
+  scene.add(wakeGroup);
+  const wakeGeo = new THREE.RingGeometry(0.95, 1.48, 24).rotateX(-Math.PI / 2);
+  const wakePool = Array.from({ length: 10 }, () => {
+    const mat = new THREE.MeshBasicMaterial({
+      color: 0xffe4a8, transparent: true, opacity: 0,
+      depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide
+    });
+    const mesh = new THREE.Mesh(wakeGeo, mat);
+    mesh.visible = false;
+    wakeGroup.add(mesh);
+    return { mesh, mat, life: 0, maxLife: 1.35 };
+  });
+  const gtaoExcludes = [
+    ...wakePool.map((w) => w.mesh),
+    prowAvatar.disc,
+    ...(prowAvatar.lanternHalo ? [prowAvatar.lanternHalo] : [])
+  ];
+
+  let wakeCooldown = 0;
+  let oarAudioCooldown = 0;
+  let wakeCursor = 0;
+  let builtStopBtns = false;
+  let lastActiveStopIdx = -1;
+  let lastDockableId = '';
+
   const tmpFwd = new THREE.Vector3();
   const tmpRight = new THREE.Vector3();
   const desiredCamPos = new THREE.Vector3();
@@ -54,10 +83,53 @@ export function createRiverSailController(app, ctx, scene, camera) {
       dynasty: document.getElementById('er-dynasty'),
       year: document.getElementById('er-year'),
       fill: document.getElementById('er-progress-fill'),
+      stopsWrap: document.getElementById('er-stops'),
       promptBtn: document.getElementById('tp-interact-prompt'),
       promptTitle: document.getElementById('tp-prompt-title'),
       promptSub: document.getElementById('tp-prompt-sub')
     };
+  }
+
+  function ensureCruiseStops(tr) {
+    if (builtStopBtns || !tr || !Array.isArray(tr.stops)) return;
+    const dom = getDom();
+    if (!dom.stopsWrap) return;
+    dom.stopsWrap.innerHTML = '';
+    tr.stops.forEach((s) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'er-stop-btn';
+      btn.dataset.stopU = String(s.u);
+      btn.dataset.hallId = s.hallId;
+      btn.title = `${s.dynasty} · ${s.title}`;
+      btn.setAttribute('aria-label', `${s.dynasty} ${s.title}`);
+      btn.textContent = s.seal;
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const curTr = app.getTimeRiverController && app.getTimeRiverController();
+        if (!curTr) return;
+        if (Math.abs(curTr.getU() - s.u) <= DOCK_RANGE_U) {
+          dockNearest();
+        } else {
+          curTr.setAutoSail(false);
+          curTr.setU(s.u, false);
+          if (curTr.setSailActivity) curTr.setSailActivity(1.1);
+          if (app.audio && app.audio.playChime) app.audio.playChime('dock');
+        }
+      });
+      dom.stopsWrap.appendChild(btn);
+    });
+    builtStopBtns = true;
+    lastActiveStopIdx = -1;
+    lastDockableId = '';
+  }
+
+  function clearWakePool() {
+    for (let i = 0; i < wakePool.length; i++) {
+      wakePool[i].life = 0;
+      wakePool[i].mesh.visible = false;
+      wakePool[i].mat.opacity = 0;
+    }
   }
 
   function syncOutfitFromThirdPerson() {
@@ -150,6 +222,21 @@ export function createRiverSailController(app, ctx, scene, camera) {
           const pct = THREE.MathUtils.clamp(((u - 0.04) / 0.91) * 100, 0, 100);
           dom.fill.style.width = `${pct.toFixed(1)}%`;
         }
+        ensureCruiseStops(tr);
+        if (dom.stopsWrap && Array.isArray(tr.stops)) {
+          const nearIdx = tr.stops.findIndex((s) => s.hallId === stop.hallId);
+          const near = Math.abs(u - stop.u) <= DOCK_RANGE_U;
+          const curDockId = near ? stop.hallId : '';
+          if (nearIdx !== lastActiveStopIdx || curDockId !== lastDockableId) {
+            lastActiveStopIdx = nearIdx;
+            lastDockableId = curDockId;
+            const btns = dom.stopsWrap.querySelectorAll('.er-stop-btn');
+            btns.forEach((b, bi) => {
+              b.classList.toggle('active', bi === nearIdx);
+              b.classList.toggle('dockable', near && b.dataset.hallId === curDockId);
+            });
+          }
+        }
       }
     }
 
@@ -173,7 +260,8 @@ export function createRiverSailController(app, ctx, scene, camera) {
     const tr = app.getTimeRiverController && app.getTimeRiverController();
     const stop = dockableStop || (tr && tr.getActiveStop && tr.getActiveStop());
     if (!stop) return false;
-    if (app.audio && app.audio.playChime) app.audio.playChime('dock');
+    if (app.audio && app.audio.playPortalTransition) app.audio.playPortalTransition(true);
+    else if (app.audio && app.audio.playChime) app.audio.playChime('dock');
     if (app.enterHallFromRiver) {
       app.enterHallFromRiver(stop.hallId);
       return true;
@@ -185,8 +273,11 @@ export function createRiverSailController(app, ctx, scene, camera) {
     const next = !!on && currentHallId === 'timeriver';
     active = next;
     document.body.classList.toggle('explore-river', active);
+    wakeGroup.visible = active;
     if (active) {
       velU = 0;
+      wakeCooldown = 0;
+      oarAudioCooldown = 0;
       yawOffset = DEFAULT_YAW_OFFSET;
       camPitch = DEFAULT_PITCH;
       desiredDist = DEFAULT_DIST;
@@ -195,12 +286,14 @@ export function createRiverSailController(app, ctx, scene, camera) {
       const tr = app.getTimeRiverController && app.getTimeRiverController();
       if (tr) {
         tr.setAutoSail(false);
+        ensureCruiseStops(tr);
         computeCamera(0.016, true);
         syncHud(tr);
       }
     } else {
       velU = 0;
       dockableStop = null;
+      clearWakePool();
       detachProwRanger();
       const dom = getDom();
       if (dom.bar) dom.bar.classList.add('hidden');
@@ -257,6 +350,45 @@ export function createRiverSailController(app, ctx, scene, camera) {
         tr.nudgeU(velU * dt);
       }
 
+      // Couple sailing velocity + auto-cruise distance to boat oars, lantern pitch, wakes & oar audio
+      const autoCruiseDist = Math.abs((tr.getTargetU ? tr.getTargetU() : tr.getU()) - tr.getU());
+      const sailSpeedNorm = THREE.MathUtils.clamp(Math.abs(velU) / BASE_SAIL_SPEED + autoCruiseDist * 14, 0, 1.8);
+      if (tr.setSailActivity) tr.setSailActivity(sailSpeedNorm);
+
+      // Step world-space golden stern wake rings
+      for (let i = 0; i < wakePool.length; i++) {
+        const w = wakePool[i];
+        if (w.life > 0) {
+          w.life = Math.max(0, w.life - dt);
+          const p = 1 - w.life / w.maxLife;
+          const sc = THREE.MathUtils.lerp(0.62, 2.75, 1 - Math.pow(1 - p, 2.0));
+          w.mesh.scale.setScalar(sc);
+          w.mat.opacity = (1 - p) * 0.42;
+          w.mesh.visible = w.life > 0.005;
+        }
+      }
+      if (sailSpeedNorm > 0.12 && tr.boatPos) {
+        tr.getBoatForward(tmpFwd);
+        wakeCooldown -= dt;
+        if (wakeCooldown <= 0) {
+          const w = wakePool[wakeCursor % wakePool.length];
+          wakeCursor++;
+          w.mesh.position.set(tr.boatPos.x - tmpFwd.x * 4.5, 0.14, tr.boatPos.z - tmpFwd.z * 4.5);
+          w.life = w.maxLife;
+          w.mesh.scale.setScalar(0.62);
+          w.mat.opacity = 0.42;
+          w.mesh.visible = true;
+          wakeCooldown = isBoost ? 0.15 : 0.24;
+        }
+      }
+
+      // Procedural wooden oar water-stroke sound
+      oarAudioCooldown -= dt;
+      if (sailSpeedNorm > 0.18 && oarAudioCooldown <= 0) {
+        if (app.audio && app.audio.playOarStroke) app.audio.playOarStroke(isBoost);
+        oarAudioCooldown = isBoost ? 0.44 : 0.68;
+      }
+
       // Gentle steering yaw offset drift + auto-recenter toward 3/4 heroic bow view when sailing
       if (Math.abs(steer) > 0.05) {
         yawOffset = THREE.MathUtils.clamp(yawOffset - steer * dt * 0.95, -1.35, 1.35);
@@ -301,6 +433,9 @@ export function createRiverSailController(app, ctx, scene, camera) {
     isActive: () => active,
     dockNearest,
     getDockableStop: () => dockableStop,
+    getGtaoExcludes: () => gtaoExcludes,
+    getWakePoolCount: () => wakePool.length,
+    getActiveWakeCount: () => wakePool.reduce((acc, w) => acc + (w.life > 0 ? 1 : 0), 0),
     setBoost: (v) => { boostLocked = !!v; },
     syncOutfit: (id) => { if (prowAvatar.setOutfit && id) prowAvatar.setOutfit(id); }
   };

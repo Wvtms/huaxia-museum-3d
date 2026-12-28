@@ -146,6 +146,14 @@ export function createThirdPersonController(app, ctx, scene, camera) {
   focusRing.visible = false;
   group.add(focusRing);
 
+  const gtaoExcludes = [
+    destRing,
+    focusRing,
+    ...fxRings.map((r) => r.mesh),
+    avatar.disc,
+    ...(avatar.lanternHalo ? [avatar.lanternHalo] : [])
+  ];
+
   scene.add(group);
 
   // State
@@ -182,6 +190,7 @@ export function createThirdPersonController(app, ctx, scene, camera) {
   let dashCooldown = 0;
   let dashDirX = 0;
   let dashDirZ = 0;
+  let stepAccum = 0;
 
   const groundPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
   const hitPoint = new THREE.Vector3();
@@ -684,6 +693,55 @@ export function createThirdPersonController(app, ctx, scene, camera) {
         mmCtx.arc(mx, my, 3.2, 0, Math.PI * 2);
         mmCtx.fill();
       }
+    }
+
+    // V34.0 Off-radar directional edge wayfinder triangles (never lose the next landmark!)
+    const drawEdgeWayfinder = (wx, wz, fillHex, strokeHex) => {
+      const rx = ((wx - pos.x) * rightX + (wz - pos.z) * rightZ) * scale;
+      const ry = -((wx - pos.x) * fwdX + (wz - pos.z) * fwdZ) * scale;
+      const distPx = Math.hypot(rx, ry);
+      if (distPx <= R - 6 || distPx < 1e-3) return;
+      const ux = rx / distPx;
+      const uy = ry / distPx;
+      const ex = cx + ux * (R - 5.5);
+      const ey = cy + uy * (R - 5.5);
+      mmCtx.save();
+      mmCtx.translate(ex, ey);
+      mmCtx.rotate(Math.atan2(uy, ux) + Math.PI * 0.5);
+      mmCtx.fillStyle = fillHex;
+      mmCtx.strokeStyle = strokeHex;
+      mmCtx.lineWidth = 1.0;
+      mmCtx.beginPath();
+      mmCtx.moveTo(0, -5.2);
+      mmCtx.lineTo(4.0, 3.8);
+      mmCtx.lineTo(-4.0, 3.8);
+      mmCtx.closePath();
+      mmCtx.fill();
+      mmCtx.stroke();
+      mmCtx.restore();
+    };
+    if (trialTarget && Array.isArray(trialTarget.allRings) && trialTarget.index < trialTarget.allRings.length) {
+      drawEdgeWayfinder(trialTarget.x, trialTarget.z, '#ffe88a', '#2a190a');
+    }
+    let nearestUnsolved = null;
+    let nearestUnsolvedD = Infinity;
+    for (let i = 0; i < relics.length; i++) {
+      const r = relics[i];
+      const solved = app.gameplay && app.gameplay.isSolved && app.gameplay.isSolved(r.relic.id);
+      if (!solved) {
+        const d = Math.hypot(r.worldPos.x - pos.x, r.worldPos.z - pos.z);
+        if (d < nearestUnsolvedD) { nearestUnsolvedD = d; nearestUnsolved = r; }
+      }
+    }
+    if (nearestUnsolved) {
+      drawEdgeWayfinder(nearestUnsolved.worldPos.x, nearestUnsolved.worldPos.z, '#ffbd4a', '#140e08');
+    }
+    if (sage) {
+      const isMet = app.nightWalk && app.nightWalk.isBefriended && app.nightWalk.isBefriended(sage.id);
+      if (!isMet) drawEdgeWayfinder(sage.pos[0], sage.pos[2], '#e85644', '#ffe59c');
+    }
+    for (let i = 0; i < wm.length; i++) {
+      if (wm[i].kind === 'portal') drawEdgeWayfinder(wm[i].x, wm[i].z, '#56f0dc', '#ffe59c');
     }
 
     // Center player chevron (oriented along ranger facing relative to camera)
@@ -1201,6 +1259,18 @@ export function createThirdPersonController(app, ctx, scene, camera) {
         showStatus('凌波气尽 · 已施轻功返岸', 2.2);
       }
 
+      // Procedural stone/timber footstep audio synchronized to stride distance
+      if (grounded && !groundInfo.water && curSpeed > 0.65 && dashTimer <= 0) {
+        stepAccum += curSpeed * dt;
+        const strideLen = curRun > 0.5 ? 2.15 : 1.72;
+        if (stepAccum >= strideLen) {
+          stepAccum = 0;
+          if (app.audio && app.audio.playFootstep) app.audio.playFootstep(curRun > 0.5);
+        }
+      } else if (!grounded || curSpeed <= 0.35) {
+        stepAccum = 0;
+      }
+
       // Click-to-walk destination ring fade
       if (destOpacity > 0.01) {
         destOpacity = Math.max(0, destOpacity - dt * 0.65);
@@ -1287,6 +1357,7 @@ export function createThirdPersonController(app, ctx, scene, camera) {
     getPose: () => ({ x: pos.x, feetY: pos.y, z: pos.z, yaw: camYaw }),
     getVectorPos: () => pos,
     getCollision: () => (bakedHallId === currentHallId && collision.isReady() ? collision : null),
+    getGtaoExcludes: () => gtaoExcludes,
     ensureCollisionBaked,
     getNearestInteractable: () => nearestTarget,
     spawnFxRing,

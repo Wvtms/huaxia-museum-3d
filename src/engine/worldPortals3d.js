@@ -177,7 +177,7 @@ function buildTimeRiverReturnPortal(ctx, mirrorMat) {
   auraRing.position.y = 0.06;
   g.add(auraRing);
 
-  return { group: g, auraRing, auraMat };
+  return { group: g, auraRing, auraMat, mirrorPlane };
 }
 
 function buildWorldBeaconPedestal(ctx, titleText, accentHex, isTrial = false) {
@@ -253,7 +253,7 @@ function buildWorldBeaconPedestal(ctx, titleText, accentHex, isTrial = false) {
   plaque.position.set(0, 1.56, 0.44);
   g.add(plaque);
 
-  return { group: g, emblemGroup, groundRing, groundRingMat };
+  return { group: g, emblemGroup, groundRing, groundRingMat, beam };
 }
 
 export function createWorldPortalsController(app, ctx, scene) {
@@ -268,6 +268,7 @@ export function createWorldPortalsController(app, ctx, scene) {
   let activeMirrorMat = null;
   let activePortalRef = null;
   let activeStations = [];
+  let gtaoExcludes = [];
   let animTime = 0;
 
   function clearCurrent() {
@@ -293,6 +294,7 @@ export function createWorldPortalsController(app, ctx, scene) {
     activeMirrorMat = null;
     activePortalRef = null;
     activeStations = [];
+    gtaoExcludes.length = 0;
     builtHallId = null;
     builtWithCollision = false;
   }
@@ -337,6 +339,8 @@ export function createWorldPortalsController(app, ctx, scene) {
     portalBuilt.group.position.set(px, py, pz);
     portalBuilt.group.rotation.y = pyaw || 0;
     group.add(portalBuilt.group);
+    if (portalBuilt.mirrorPlane) gtaoExcludes.push(portalBuilt.mirrorPlane);
+    if (portalBuilt.auraRing) gtaoExcludes.push(portalBuilt.auraRing);
     activePortalRef = {
       ...portalBuilt,
       x: px, y: py, z: pz,
@@ -350,6 +354,8 @@ export function createWorldPortalsController(app, ctx, scene) {
       const trialBuilt = buildWorldBeaconPedestal(ctx, '踏云轻功试炼', 0xffe27a, true);
       trialBuilt.group.position.set(tx, ty, tz);
       group.add(trialBuilt.group);
+      if (trialBuilt.beam) gtaoExcludes.push(trialBuilt.beam);
+      if (trialBuilt.groundRing) gtaoExcludes.push(trialBuilt.groundRing);
       activeStations.push({
         kind: 'trial',
         x: tx, y: ty, z: tz,
@@ -370,6 +376,8 @@ export function createWorldPortalsController(app, ctx, scene) {
         const craftBuilt = buildWorldBeaconPedestal(ctx, meta.plaque, meta.color, false);
         craftBuilt.group.position.set(cx, cy, cz);
         group.add(craftBuilt.group);
+        if (craftBuilt.beam) gtaoExcludes.push(craftBuilt.beam);
+        if (craftBuilt.groundRing) gtaoExcludes.push(craftBuilt.groundRing);
         activeStations.push({
           kind: 'craft',
           craftKey,
@@ -463,7 +471,8 @@ export function createWorldPortalsController(app, ctx, scene) {
   function triggerInteractable(target) {
     if (!target) return false;
     if (target.type === 'portal_river') {
-      if (app.audio && app.audio.playChime) app.audio.playChime('dock');
+      if (app.audio && app.audio.playPortalTransition) app.audio.playPortalTransition(false);
+      else if (app.audio && app.audio.playChime) app.audio.playChime('dock');
       if (app.returnToExploreRiver) {
         app.returnToExploreRiver(currentHallId);
       } else if (app.returnToTimeRiver) {
@@ -508,6 +517,7 @@ export function createWorldPortalsController(app, ctx, scene) {
     getInteractables,
     triggerInteractable,
     getMinimapMarkers,
+    getGtaoExcludes: () => gtaoExcludes,
     getPortalPosition: () => (activePortalRef ? { x: activePortalRef.x, y: activePortalRef.y, z: activePortalRef.z } : null)
   };
 }
